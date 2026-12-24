@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"image/png"
 	"os/exec"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 )
@@ -24,12 +26,21 @@ func TestHistory(t *testing.T) {
 		app.tap("back")
 	}
 	// A deliberate one-minute window tests the real clock and SQLite expiry.
+	app.expectWiFi(true)
 	app.tap("Add network")
 	app.tap("Wi-Fi name (SSID)")
 	app.must("shell", "input", "text", "Example")
 	app.tap("button1")
 	app.tap("Activity log")
-	app.find("Home Wi-Fi list changed")
+	app.find("Log settings")
+	ip := regexp.MustCompile(`inet ([0-9.]+)/`).FindStringSubmatch(app.must("shell", "ip", "-4", "addr", "show", "wlan0"))
+	if len(ip) != 2 {
+		t.Fatal("missing emulator Wi-Fi address")
+	}
+	app.wait("activity with the device IP address", 10*time.Second, func() bool {
+		dump, err := app.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+		return err == nil && strings.Contains(dump, "Home Wi-Fi list changed") && strings.Contains(dump, ip[1])
+	})
 	app.tap("Log settings")
 	app.tap("keep")
 	app.tap("Keep forever")

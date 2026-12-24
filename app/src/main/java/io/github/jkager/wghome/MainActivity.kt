@@ -120,7 +120,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
     private fun status(config: Settings) {
         val home = current in config.home
         val cm = getSystemService(ConnectivityManager::class.java)!!
-        val network = cm.getNetworkCapabilities(cm.activeNetwork)
+        val network = cm.getNetworkCapabilities(cm.defaultNetwork)
         val visible = network?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
         val time = prefs.getLong("requestedAt", 0)
         val paused = config.enabled && !canMonitor()

@@ -37,6 +37,10 @@ alone. Changing the tunnel name pauses automation.
 
 Back always opens Home from the checklist. The checklist icon shows a red
 count of missing requirements. Recommendations do not affect that count.
+After you tap **Continue to WG Home**, the completion card stays hidden
+on this device. If WG Home detects a missing requirement, the card
+returns when all required steps are complete again. Using Back instead keeps the
+card available for your next visit.
 The version, version code and UTC build time are at the bottom of the
 checklist and in exported diagnostics.
 
@@ -67,15 +71,19 @@ current request. Automatic repeat requests are suppressed to allow manual
 control. The log shows the SSID and access point address (BSSID) when
 available, the requested tunnel and the default network before a command
 and about five seconds later. A newer command supersedes the pending check.
+Each new entry includes the IPv4 and IPv6 addresses Android reports for
+WG Home’s default network at that moment, or “unavailable” during a
+disconnect. This can be the VPN address while connected. WG Home skips
+loopback and link-local addresses and never contacts an IP lookup service.
 VPN visibility is specific to WG Home. Another VPN or an app exclusion
 can make this different from the state of the intended WireGuard tunnel.
 
 **Activity log → More actions → Export diagnostics** offers **Save file** or **Copy**.
 Both include the latest 100 entries with UTC timestamps, app versions,
 permissions and current network state. The screen uses local time.
-**These reports contain real network names, access point addresses and
-tunnel names.** Review them before sharing. Clearing history does not
-delete files or clipboard copies.
+**These reports contain real network names, access point addresses, IP
+addresses and tunnel names.** Review them before sharing. Clearing history
+does not delete files or clipboard copies.
 
 ## Moving to another phone
 

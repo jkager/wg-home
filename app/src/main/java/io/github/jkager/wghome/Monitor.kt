@@ -76,7 +76,9 @@ class Monitor : Service() {
     private var last: Pair<String, Request>? = null
     private val locationChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            record(if (locationOn()) "Location enabled" else "Location disabled")
+            val enabled = locationOn()
+            if (!enabled) resetSetupAcknowledgment()
+            record(if (enabled) "Location enabled" else "Location disabled")
             wifi.start()
         }
     }
@@ -120,13 +122,13 @@ class Monitor : Service() {
                     prefs.edit().putBoolean("checkUp", request == Request.UP).apply()
                     if (recording) {
                         val action = if (request == Request.UP) "on" else "off"
-                        record("After requesting ${config.tunnel} $action\n${snapshot()}")
+                        record("After requesting ${config.tunnel} $action", snapshot())
                     }
                 }, 5000)
             }
             if (send || seen != network) {
                 val event = observation(network, config.tunnel, request, send)
-                record(if (before == null) event else "$event\nBefore · $before")
+                record(event, before?.let { "Before · $it" })
                 seen = network
             }
             getString(when {
@@ -136,7 +138,8 @@ class Monitor : Service() {
             }, config.tunnel)
         } catch (_: SecurityException) {
             last = null
-            record("Control denied · ${config.tunnel}\n${snapshot()}")
+            resetSetupAcknowledgment()
+            record("Control denied · ${config.tunnel}", snapshot())
             getString(R.string.no_control)
         }
         prefs.edit().putString(STATUS, text).apply()

@@ -20,3 +20,9 @@ fun Context.settings() = Settings(
     portable.getString("tunnel", "").orEmpty(),
     portable.getStringSet("home", emptySet()).orEmpty(),
 )
+
+const val SETUP_ACKNOWLEDGED = "setupAcknowledged"
+
+fun Context.resetSetupAcknowledgment() {
+    if (prefs.contains(SETUP_ACKNOWLEDGED)) prefs.edit().remove(SETUP_ACKNOWLEDGED).apply()
+}
