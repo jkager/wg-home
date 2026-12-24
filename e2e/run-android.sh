@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-case "${1:-}" in
-  ""|--prebuilt|--preview) ;;
-  *) echo "Usage: $0 [--preview|--prebuilt]" >&2; exit 2 ;;
+suite='(WireGuardConnectivity|History)'
+case "${1:-}:${2:-}" in
+  :|--prebuilt:|--preview:) ;;
+  --prebuilt:WireGuardConnectivity|--prebuilt:History) suite=$2 ;;
+  *) echo "Usage: $0 [--preview|--prebuilt [WireGuardConnectivity|History]]" >&2; exit 2 ;;
 esac
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 if [[ -z ${JAVA_HOME:-} && -d "$HOME/Android/JDK" ]]; then
@@ -25,5 +27,5 @@ fi
 if [[ ${1:-} == --preview || ${WG_HOME_PREVIEW:-0} == 1 ]]; then
   WG_HOME_PREVIEW=1 go test -tags emulator -timeout 0 -count=1 -v -run '^TestPreview$' .
 else
-  go test -tags emulator -timeout 18m -count=1 -v -run '^Test(WireGuardConnectivity|History)$' .
+  go test -tags emulator -timeout 18m -count=1 -v -run "^Test${suite}$" .
 fi
