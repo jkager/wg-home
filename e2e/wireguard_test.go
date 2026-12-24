@@ -44,3 +44,10 @@ func (w wireGuardApp) enable() {
 	w.tap("OK")
 }
 func (w wireGuardApp) disable() { w.tap("tunnel_switch") }
+
+func (w wireGuardApp) allowRemoteControl() {
+	w.tap("menu_settings")
+	w.tap("Advanced")
+	w.tap("Allow remote control apps")
+	w.find("External apps may toggle tunnels (advanced)")
+}

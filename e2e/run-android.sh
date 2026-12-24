@@ -15,4 +15,7 @@ if [[ ! -f "$WG_APK" ]]; then
   curl -fsSL --retry 2 -o "$WG_APK" "https://download.wireguard.com/android-client/$apk"
 fi
 echo "f92971bc804f4c448e8845ae97e426095eab06ec09a2473a3fa2cfe7288e3298  $WG_APK" | sha256sum --check
+if [[ ${1:-} != --prebuilt ]]; then
+  (cd .. && ./gradlew --no-daemon :app:assembleDebug)
+fi
 go test -tags emulator -timeout 8m -count=1 -v -run '^TestWireGuardConnectivity$' .

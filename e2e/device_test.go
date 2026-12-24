@@ -171,14 +171,15 @@ func (d *androidDevice) expectService(e endpoint, up bool) {
 }
 
 type node struct {
-	ID       string `xml:"resource-id,attr"`
-	Text     string `xml:"text,attr"`
-	Bounds   string `xml:"bounds,attr"`
-	Children []node `xml:"node"`
+	ID          string `xml:"resource-id,attr"`
+	Description string `xml:"content-desc,attr"`
+	Text        string `xml:"text,attr"`
+	Bounds      string `xml:"bounds,attr"`
+	Children    []node `xml:"node"`
 }
 
 func (n node) find(selector string) string {
-	if n.Text == selector || strings.HasSuffix(n.ID, "/"+selector) {
+	if n.Text == selector || n.Description == selector || strings.HasSuffix(n.ID, "/"+selector) {
 		return n.Bounds
 	}
 	for _, child := range n.Children {
