@@ -17,9 +17,8 @@ import (
 )
 
 type androidDevice struct {
-	t            *testing.T
-	serial       string
-	waitedForApp bool
+	t      *testing.T
+	serial string
 }
 
 func startEmulator(t *testing.T) *androidDevice {
@@ -83,8 +82,12 @@ func startEmulator(t *testing.T) *androidDevice {
 	for _, name := range []string{"window_animation_scale", "transition_animation_scale", "animator_duration_scale"} {
 		d.must("shell", "settings", "put", "global", name, "0")
 	}
+	// sys.boot_completed can precede a responsive home screen.
+	d.find(homeScreen)
 	return d
 }
+
+const homeScreen = "workspace"
 
 func (d *androidDevice) wait(label string, limit time.Duration, ready func() bool) {
 	d.t.Helper()
@@ -194,6 +197,7 @@ func (d *androidDevice) waitForElement(selector, launcher string) string {
 	d.t.Helper()
 	var bounds string
 	var lastIDs []string
+	allowStartupWait := selector == homeScreen
 	defer func() {
 		if bounds == "" {
 			d.t.Logf("Last visible resource IDs: %v", lastIDs)
@@ -207,11 +211,11 @@ func (d *androidDevice) waitForElement(selector, launcher string) string {
 		}
 		lastIDs = regexp.MustCompile(`resource-id="[^"]+"`).FindAllString(dump, 30)
 		if button := root.find("aerr_wait"); button != "" {
-			if d.waitedForApp {
-				d.t.Fatal("Android reported another unresponsive app")
+			if !allowStartupWait {
+				d.t.Fatal("Android reported an unresponsive app while waiting for " + selector)
 			}
-			d.waitedForApp = true
-			d.tapBounds("Android: wait for unresponsive app", button)
+			allowStartupWait = false
+			d.tapBounds("Android: wait for home screen before installing WireGuard", button)
 			return false
 		}
 		bounds = root.find(selector)

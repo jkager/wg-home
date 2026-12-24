@@ -85,3 +85,11 @@ Wi-Fi, mobile data and Wi-Fi again. Both negative controls passed. A
 deliberately invalid local APK was rejected before boot. Use the
 [workflow history](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
 to check hosted results for a particular commit.
+
+## 2026-12-24 · Startup readiness on GitHub Actions
+
+Android reported an unresponsive app during first boot on a hosted
+runner. A successful retry had selected Wait before import, without
+establishing which app was affected. Require a visible launcher workspace
+before installing WireGuard. Only during this startup check may the test
+select Wait once. A later unresponsive-app prompt fails the UI step.
