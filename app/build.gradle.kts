@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.jkager.wghome"
         minSdk = 37
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.0"
+        versionCode = 2
+        versionName = "0.1.0"
     }
 }
 

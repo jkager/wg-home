@@ -10,10 +10,10 @@ import android.os.Handler
 import android.os.Looper
 
 // Watch physical Wi-Fi even while WireGuard owns the default route.
-class WifiObserver(context: Context, private val changed: (String?) -> Unit) {
+class WifiObserver(context: Context, private val changed: (Wifi?) -> Unit) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)!!
     private val main = Handler(Looper.getMainLooper())
-    private val names = mutableMapOf<Network, String?>()
+    private val names = mutableMapOf<Network, Wifi>()
     private val publish = Runnable { changed(names.values.lastOrNull()) }
     private var callback: ConnectivityManager.NetworkCallback? = null
 
@@ -26,7 +26,8 @@ class WifiObserver(context: Context, private val changed: (String?) -> Unit) {
         val listener = object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 if (callback !== this) return
-                names[network] = decodeSsid((caps.transportInfo as? WifiInfo)?.ssid)
+                val info = caps.transportInfo as? WifiInfo
+                names[network] = Wifi(decodeSsid(info?.ssid), accessPoint(info?.bssid))
                 main.removeCallbacks(publish)
                 publish.run()
             }

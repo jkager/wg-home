@@ -2,7 +2,9 @@
 
 WG Home keeps home services within reach by controlling one tunnel in the
 official WireGuard app. It targets Android 17 (API 37) and WireGuard
-1.0.20260315. This is a development build tested on an emulator.
+1.0.20260315. Download the [signed APK](https://github.com/jkager/wg-home/releases/latest)
+and install it over the previous release to keep your settings. Both
+screens follow the phone’s light or dark theme.
 
 | When automation is enabled | Request |
 | --- | --- |
@@ -36,6 +38,41 @@ The status line reports the request. WireGuard does not send an
 acknowledgment. If nothing happens, check the exact name, remote control
 setting, permissions and the tunnel in WireGuard. The app does not poll
 WireGuard or override manual changes continuously.
+
+## Activity log and troubleshooting
+
+Recording is on by default for seven days. Tap **Activity log** and the
+retention button to set days, hours and minutes. All zeros means keep
+entries until you clear them. Shortening the duration removes old events.
+Android may defer background cleanup while asleep. The app also removes
+expired entries before display or export and on new activity. Unchecking
+**Record activity** stops new entries. Use **Clear log** to delete history.
+
+If the tunnel fails to start, wait at least five seconds, check WireGuard
+and tap **Retry now** in WG Home. This checks Wi-Fi again and resends the
+current request. Automatic repeat requests are suppressed to allow manual
+control. The log shows the SSID and access point address (BSSID) when
+available, the requested tunnel and the default network before a command
+and about five seconds later. A newer command supersedes the pending check.
+VPN visibility is specific to WG Home. Another VPN or an app exclusion
+can make this different from the state of the intended WireGuard tunnel.
+
+**Activity log → Export diagnostics** offers **Save file** or **Copy**.
+Both include the latest 100 entries with UTC timestamps, app versions,
+permissions and current network state. The screen uses local time.
+**These reports contain real network names, access point addresses and
+tunnel names.** Review them before sharing. Clearing history does not
+delete files or clipboard copies.
+
+## Moving to another phone
+
+Android can restore the saved tunnel name, home Wi-Fi list and logging
+preferences through device transfer or an eligible encrypted backup.
+Availability depends on the device, installer and backup provider.
+History, monitoring state and last request stay out of backups. Configure
+the actual tunnel separately in WireGuard, check permissions and enable
+automation on the new phone. After an in-place update, check automation
+if you have not granted background location.
 
 ## Limits
 

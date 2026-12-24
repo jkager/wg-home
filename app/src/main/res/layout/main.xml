@@ -6,10 +6,15 @@
             android:layout_marginTop="0dp" android:drawableStart="@drawable/home"
             android:gravity="center_vertical" android:drawablePadding="10dp"/>
         <TextView android:id="@+id/status" style="@style/Body"
-            android:accessibilityLiveRegion="polite" android:textColor="#00685D"/>
+            android:accessibilityLiveRegion="polite" android:textColor="@color/accent"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button style="@style/Action" android:id="@+id/history" android:text="@string/log_title"/>
+            <Button style="@style/Action" android:id="@+id/retry" android:text="@string/retry"/>
+        </LinearLayout>
         <Button android:id="@+id/toggle" android:layout_width="match_parent"
             android:layout_height="58dp" android:layout_marginTop="10dp" android:textAllCaps="false"
-            android:backgroundTint="#00685D" android:textColor="#FFFFFF"/>
+            android:backgroundTint="@color/accent" android:textColor="@color/on_accent"/>
         <TextView style="@style/Heading" android:text="@string/tunnel"/>
         <EditText android:id="@+id/tunnel" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/hint"
