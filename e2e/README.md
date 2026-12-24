@@ -1,4 +1,29 @@
-# Endpoint verification log
+# WireGuard tests
+
+## Android prerequisites
+
+Use Linux with writable `/dev/kvm`,
+Go 1.26 or newer, JDK 21, curl and sha256sum. The launcher uses
+`~/Android/JDK` if present, otherwise set `JAVA_HOME`. Set `ANDROID_HOME`
+if the SDK is outside `~/Android/Sdk`. Install command-line tools 24.0
+and these SDK packages after reviewing the Android SDK license.
+
+```sh
+sdkmanager platform-tools 'platforms;android-37.0' 'build-tools;37.0.0' emulator 'system-images;android-37.0;default;x86_64'
+```
+
+Run `./gradlew e2e` from the repository root. The launcher checks
+the pinned APK digest before installation. It uses a local copy in
+`~/Android` when available and otherwise downloads from WireGuard.
+The Go test uses the `emulator` build tag and a temporary AVD directory.
+It verifies the emulator name and API before installing the APK.
+Run at most one instance of each mode at a time.
+
+The test logs the last completed stage and reports the missing UI element,
+transport or expected VPN state on timeout. It uses the stock English UI.
+Do not publish UI dumps or emulator data. The peer configuration is
+removed from Downloads after import. Go cleanup stops the emulator and
+removes its data on normal test success or failure.
 
 ## 2026-12-24 · Local Linux proof of concept
 
@@ -19,3 +44,76 @@ filtering. Of 25 mutations, tests caught 20 and four did not compile.
 One disabled the HTTP header timeout and survived. The suite exercises
 complete requests and has no slow-header test. No Android device or
 GitHub runner participated in this check.
+
+## 2026-12-24 · Manual Android 17 smoke test
+
+An AOSP API 37.0 x86_64 emulator (image revision 6) ran the official
+[WireGuard APK](https://download.wireguard.com/android-client/) 1.0.20260315.
+Its SHA-256 matched the signed release list verified with the key in
+the tagged WireGuard Android updater.
+
+```text
+f92971bc804f4c448e8845ae97e426095eab06ec09a2473a3fa2cfe7288e3298
+```
+
+A temporary Go test overlay held the existing endpoint open during
+manual testing. The Android peer used the emulator host alias 10.0.2.2
+and the endpoint's ephemeral UDP port. Only the test server's /32 went
+through the tunnel. After importing the disposable configuration with
+the Android file picker, we removed the import file and accepted the
+emulator's VPN prompt.
+
+An ADB shell HTTP request to the private service timed out with the
+tunnel down. With WireGuard enabled, the response matched the fresh
+challenge on AndroidWifi, simulated LTE and AndroidWifi again. After
+disabling the tunnel, the request timed out again. Clearing WireGuard
+data removed the test peer before shutdown.
+
+This was a manual test of the official client. The overlay and keys
+were discarded. The automated Android test now reproduces this scenario.
+
+## 2026-12-24 · Automated Android test
+
+The first automated run caught ADB's CRLF device-name output. The hosted
+runner needed an explicit SDK tools path and a smaller emulator data
+partition. On a slow boot the add button could remain visible after a
+tap. The test now checks the active screen before reopening the menu and
+only taps the tunnel switch once per transition.
+
+A fresh local run passed in 52 seconds. The private challenge matched on
+Wi-Fi, mobile data and Wi-Fi again. Both negative controls passed. A
+deliberately invalid local APK was rejected before boot. Use the
+[workflow history](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
+to check hosted results for a particular commit.
+
+## 2026-12-24 · Startup readiness on GitHub Actions
+
+Android reported an unresponsive app during first boot on a hosted
+runner. A successful retry had selected Wait before import, without
+establishing which app was affected. Require a visible launcher workspace
+before installing WireGuard. Only during this startup check may the test
+select Wait within a two-minute deadline. A later unresponsive-app
+prompt fails the UI step.
+
+## 2026-12-24 · WG Home integration
+
+The launcher builds the debug app locally. In CI, `--prebuilt` uses the
+debug artifact from the app job. After proving the tunnel independently,
+the emulator enables WireGuard remote control, installs WG Home and grants
+permissions through the Android UI. It adds AndroidWifi, backgrounds WG
+Home and verifies both directions of the switch using the private HTTP
+challenge. It removes the SSID, checks that the tunnel comes up, disables
+automation and adds the SSID back. The tunnel must remain usable.
+
+This passed locally in 102 seconds. Separately, a disposable development
+emulator restarted the foreground service after a reboot with background
+location granted. That check established service startup only. Physical
+phone behavior and real access point handoffs remain untested.
+
+## Interactive preview
+
+Run `./gradlew preview` on a Linux desktop to exercise
+the same `prepareHome` setup as the automated test. It opens a visible
+window, waits for you at WG Home and keeps the local endpoint alive
+until the emulator closes. The controlled Android permission prompts
+belong to the interactive user after handoff. No saved AVD is required.

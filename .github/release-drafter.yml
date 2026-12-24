@@ -1,0 +1,13 @@
+name-template: 'v$NEXT_PATCH_VERSION'
+tag-template: 'v$NEXT_PATCH_VERSION'
+tag-prefix: 'v'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
+template: |
+  ## Changes
+
+  $CHANGES
+
+  ## Installation
+
+  Download `wg-home.apk` on Android 17. Install WireGuard 1.0.20260315
+  and follow the [setup instructions](https://github.com/jkager/wg-home#setup).
