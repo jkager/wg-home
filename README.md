@@ -50,10 +50,10 @@ See [security and permissions](SECURITY.md).
 From the repository root, run
 
 ```sh
-./e2e/run-android.sh --preview
+./gradlew preview
 ```
 
-Wait for **Preview ready** in the terminal. The test fixture installs
+Leave the window alone until the terminal says **Preview ready**. The test fixture installs
 both apps in a disposable Android 17 emulator, imports the temporary
 **HomeTest** tunnel, approves VPN access and enables remote control.
 It checks the tunnel, turns it off and opens WG Home for you.
@@ -64,27 +64,38 @@ back on in Android Quick Settings. Check the tunnel switch in WireGuard
 and the request in WG Home. Only the test service is routed through
 the disposable peer.
 
-Leave the terminal running. Close the emulator window to end the session.
-The next run starts fresh. Preview and automated tests share the same
-emulator port, so run one at a time. See the [prerequisites](e2e/README.md).
+Gradle builds the debug APK and starts the Go fixture. The Go process
+creates the WireGuard peer in memory and listens on a random loopback
+UDP port. The emulator reaches it through 10.0.2.2. No Docker, root
+access, production keys or separate server command are needed.
+
+Keep the terminal running. Close the emulator window to stop the peer
+and discard the temporary device. The next run starts fresh. Preview
+uses port 5580 and the automated test uses 5582. See the
+[prerequisites](e2e/README.md).
 
 ## Build and test
 
+Run these commands from the repository root using the included Gradle
+wrapper. No system Gradle installation is needed.
+
+| Command | What it does |
+| --- | --- |
+| `./gradlew tasks` | List available tasks. |
+| `./gradlew preview` | Build and open the interactive emulator with a live test peer. |
+| `./gradlew e2e` | Build and run the complete headless Android switching test. |
+| `./gradlew goTest` | Run the Go peer tests with race detection and no emulator. |
+| `./gradlew test` | Run Kotlin unit tests. |
+| `./gradlew lint` | Run Android Lint. |
+| `./gradlew assembleDebug` | Build `app/build/outputs/apk/debug/app-debug.apk`. |
+| `./gradlew goTest test lint assembleDebug` | Run the fast checks and build the app. |
+
 Use JDK 21, the Android 17 SDK and build tools 37.0.0. Set
 `ANDROID_HOME` and `JAVA_HOME` to their installation directories.
-On the original Linux development host these are `~/Android/Sdk`
-and `~/Android/JDK`.
-
-```sh
-./gradlew testDebugUnitTest lintDebug assembleDebug
-(cd e2e && go test -count=1 -race ./...)
-./e2e/run-android.sh
-```
-
-The first command produces `app/build/outputs/apk/debug/app-debug.apk`.
-The second needs Go 1.26 or later. The third runs a disposable Android 17
-emulator, installs both apps and checks real WireGuard traffic. See the
-[emulator setup and verification log](e2e/README.md).
+You can also specify `sdk.dir` in the untracked `local.properties`.
+On Linux the wrapper uses `~/Android/JDK` if present when `JAVA_HOME`
+is unset. The Go and emulator tasks also need Go 1.26 or newer.
+See the [emulator setup and verification log](e2e/README.md).
 
 [GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
 runs on pull requests, pushes to main, version tags and manual dispatch.

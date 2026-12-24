@@ -2,7 +2,8 @@
 
 ## Android prerequisites
 
-Use Linux with writable `/dev/kvm`, free emulator ports 5580 and 5581,
+Use Linux with writable `/dev/kvm`, ports 5580–5581 free for preview
+or 5582–5583 for the automated run,
 Go 1.26 or newer, JDK 21, curl and sha256sum. The launcher uses
 `~/Android/JDK` if present, otherwise set `JAVA_HOME`. Set `ANDROID_HOME`
 if the SDK is outside `~/Android/Sdk`. Install command-line tools 24.0
@@ -12,12 +13,12 @@ and these SDK packages after reviewing the Android SDK license.
 sdkmanager platform-tools 'platforms;android-37.0' 'build-tools;37.0.0' emulator 'system-images;android-37.0;default;x86_64'
 ```
 
-Run `./e2e/run-android.sh` from the repository root. The launcher checks
+Run `./gradlew e2e` from the repository root. The launcher checks
 the pinned APK digest before installation. It uses a local copy in
 `~/Android` when available and otherwise downloads from WireGuard.
 The Go test uses the `emulator` build tag and a temporary AVD directory.
 It verifies the emulator name and API before installing the APK.
-Do not run two instances simultaneously.
+Run at most one instance of each mode at a time.
 
 The test logs the last completed stage and reports the missing UI element,
 transport or expected VPN state on timeout. It uses the stock English UI.
@@ -111,7 +112,7 @@ phone behavior and real access point handoffs remain untested.
 
 ## Interactive preview
 
-Run `./e2e/run-android.sh --preview` on a Linux desktop to exercise
+Run `./gradlew preview` on a Linux desktop to exercise
 the same `prepareHome` setup as the automated test. It opens a visible
 window, waits for you at WG Home and keeps the local endpoint alive
 until the emulator closes. The controlled Android permission prompts

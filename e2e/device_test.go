@@ -26,7 +26,10 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 	dir := t.TempDir()
 	t.Setenv("ANDROID_AVD_HOME", dir)
 	name := fmt.Sprintf("wg-home-%d", os.Getpid())
-	const port = "5580"
+	port := "5582"
+	if visible {
+		port = "5580"
+	}
 	d := &androidDevice{t: t, serial: "emulator-" + port}
 	create := exec.Command("avdmanager", "create", "avd", "-n", name, "-k", "system-images;android-37.0;default;x86_64", "-d", "pixel_7")
 	create.Stdin = strings.NewReader("no\n")
@@ -72,7 +75,7 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 	})
 	actual, _, _ := strings.Cut(d.must("emu", "avd", "name"), "\n")
 	if strings.TrimSpace(actual) != name {
-		t.Fatal("port 5580 belongs to another device")
+		t.Fatalf("port %s belongs to another device", port)
 	}
 	if d.must("shell", "getprop", "ro.build.version.sdk") != "37" {
 		t.Fatal("expected Android API 37")

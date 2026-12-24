@@ -117,6 +117,10 @@ esac
 
 
 # Determine the Java command to use to start the JVM.
+# WG Home: prefer the user-local Android JDK when no JDK was selected.
+if [ -z "$JAVA_HOME" ] && [ -x "$HOME/Android/JDK/bin/javac" ]; then
+    export JAVA_HOME="$HOME/Android/JDK"
+fi
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
         # IBM's JDK on AIX uses strange locations for the executables
