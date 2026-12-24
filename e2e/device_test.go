@@ -17,22 +17,23 @@ import (
 )
 
 type androidDevice struct {
-	t      *testing.T
-	serial string
+	t            *testing.T
+	serial       string
+	waitedForApp bool
 }
 
-func startEmulator(t *testing.T) androidDevice {
+func startEmulator(t *testing.T) *androidDevice {
 	dir := t.TempDir()
 	t.Setenv("ANDROID_AVD_HOME", dir)
 	name := fmt.Sprintf("wg-home-%d", os.Getpid())
 	const port = "5580"
-	d := androidDevice{t, "emulator-" + port}
+	d := &androidDevice{t: t, serial: "emulator-" + port}
 	create := exec.Command("avdmanager", "create", "avd", "-n", name, "-k", "system-images;android-37.0;default;x86_64", "-d", "pixel_7")
 	create.Stdin = strings.NewReader("no\n")
 	if out, err := create.CombinedOutput(); err != nil {
 		t.Fatalf("create AVD: %v: %s", err, out)
 	}
-	emu := exec.Command("emulator", "-avd", name, "-port", port, "-no-window", "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "2048", "-partition-size", "3072")
+	emu := exec.Command("emulator", "-avd", name, "-port", port, "-no-window", "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "3072", "-partition-size", "3072")
 	var boot bytes.Buffer
 	emu.Stdout, emu.Stderr = &boot, &boot
 	if err := emu.Start(); err != nil {
@@ -72,6 +73,9 @@ func startEmulator(t *testing.T) androidDevice {
 	if d.must("shell", "getprop", "ro.build.version.sdk") != "37" {
 		t.Fatal("expected Android API 37")
 	}
+	// Reduce software rendering load on two-core runners.
+	d.must("shell", "wm", "size", "720x1280")
+	d.must("shell", "wm", "density", "320")
 	// Slow, headless runners can lock the screen during first boot.
 	d.must("shell", "settings", "put", "system", "screen_off_timeout", "600000")
 	d.must("shell", "input", "keyevent", "KEYCODE_WAKEUP")
@@ -82,7 +86,7 @@ func startEmulator(t *testing.T) androidDevice {
 	return d
 }
 
-func (d androidDevice) wait(label string, limit time.Duration, ready func() bool) {
+func (d *androidDevice) wait(label string, limit time.Duration, ready func() bool) {
 	d.t.Helper()
 	end := time.Now().Add(limit)
 	for time.Now().Before(end) {
@@ -94,14 +98,14 @@ func (d androidDevice) wait(label string, limit time.Duration, ready func() bool
 	d.t.Fatalf("timeout waiting for %s on %s", label, d.serial)
 }
 
-func (d androidDevice) adb(args ...string) (string, error) {
+func (d *androidDevice) adb(args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(d.t.Context(), 30*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "adb", append([]string{"-s", d.serial}, args...)...).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
 
-func (d androidDevice) must(args ...string) string {
+func (d *androidDevice) must(args ...string) string {
 	d.t.Helper()
 	out, err := d.adb(args...)
 	if err != nil {
@@ -110,7 +114,7 @@ func (d androidDevice) must(args ...string) string {
 	return out
 }
 
-func (d androidDevice) setWiFi(enabled bool) {
+func (d *androidDevice) setWiFi(enabled bool) {
 	action := "disable"
 	if enabled {
 		action = "enable"
@@ -119,7 +123,7 @@ func (d androidDevice) setWiFi(enabled bool) {
 	d.expectWiFi(enabled)
 }
 
-func (d androidDevice) expectWiFi(enabled bool) {
+func (d *androidDevice) expectWiFi(enabled bool) {
 	transport := "MOBILE"
 	if enabled {
 		transport = "WIFI"
@@ -132,7 +136,7 @@ func (d androidDevice) expectWiFi(enabled bool) {
 	d.t.Log("Default transport:", transport)
 }
 
-func (d androidDevice) expectService(e endpoint, up bool) {
+func (d *androidDevice) expectService(e endpoint, up bool) {
 	d.t.Helper()
 	d.wait(fmt.Sprintf("VPN connected=%t", up), 30*time.Second, func() bool {
 		state := d.must("shell", "dumpsys", "connectivity")
@@ -182,11 +186,11 @@ func (n node) find(selector string) string {
 	return ""
 }
 
-func (d androidDevice) find(selector string) string { return d.waitForElement(selector, "") }
+func (d *androidDevice) find(selector string) string { return d.waitForElement(selector, "") }
 
 // Reopen a menu only while its launcher is still the visible screen.
 // Never repeat an action that toggles the VPN.
-func (d androidDevice) waitForElement(selector, launcher string) string {
+func (d *androidDevice) waitForElement(selector, launcher string) string {
 	d.t.Helper()
 	var bounds string
 	var lastIDs []string
@@ -202,6 +206,14 @@ func (d androidDevice) waitForElement(selector, launcher string) string {
 			return false
 		}
 		lastIDs = regexp.MustCompile(`resource-id="[^"]+"`).FindAllString(dump, 30)
+		if button := root.find("aerr_wait"); button != "" {
+			if d.waitedForApp {
+				d.t.Fatal("Android reported another unresponsive app")
+			}
+			d.waitedForApp = true
+			d.tapBounds("Android: wait for unresponsive app", button)
+			return false
+		}
 		bounds = root.find(selector)
 		if bounds == "" && launcher != "" {
 			if button := root.find(launcher); button != "" {
@@ -213,11 +225,11 @@ func (d androidDevice) waitForElement(selector, launcher string) string {
 	return bounds
 }
 
-func (d androidDevice) tap(selector string) {
+func (d *androidDevice) tap(selector string) {
 	d.tapBounds(selector, d.find(selector))
 }
 
-func (d androidDevice) tapBounds(selector, bounds string) {
+func (d *androidDevice) tapBounds(selector, bounds string) {
 	var l, t, r, b int
 	if _, err := fmt.Sscanf(bounds, "[%d,%d][%d,%d]", &l, &t, &r, &b); err != nil {
 		d.t.Fatal(err)

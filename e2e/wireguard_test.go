@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-type wireGuardApp struct{ androidDevice }
+type wireGuardApp struct{ *androidDevice }
 
-func installWireGuard(d androidDevice, p peer) wireGuardApp {
+func installWireGuard(d *androidDevice, p peer) wireGuardApp {
 	if !strings.Contains(d.must("install", os.Getenv("WG_APK")), "Success") {
 		d.t.Fatal("WireGuard install failed")
 	}
