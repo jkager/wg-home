@@ -28,4 +28,19 @@ class PolicyTest {
             assertNull(config.copy(tunnel = "").request(ssid))
         }
     }
+
+    @Test fun onlyDecodeQuotedWifiNames() {
+        assertEquals("Home ", decodeSsid("\"Home \""))
+        assertEquals("\"Home\"", decodeSsid("\"\"Home\"\""))
+        for (raw in listOf(null, "<unknown ssid>", "0x1234", "\"\"")) {
+            assertNull(decodeSsid(raw))
+        }
+    }
+
+    @Test fun tunnelNamesFollowWireGuardsRules() {
+        for (name in listOf("", "a b", "aaaaaaaaaaaaaaaa", "a/b")) {
+            assertNull(config.copy(tunnel = name).request(null))
+        }
+        assertEquals(Request.UP, config.copy(tunnel = "a_Z-0.1+=").request(null))
+    }
 }

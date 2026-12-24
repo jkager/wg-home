@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">WG Home</string>
+    <string name="channel">Wi-Fi monitoring</string>
+    <string name="checking">Checking Wi-Fi…</string>
+    <string name="at_home">Home Wi-Fi · Requested %1$s off</string>
+    <string name="away">Other Wi-Fi · Requested %1$s on</string>
+    <string name="no_wifi">No readable Wi-Fi · Requested %1$s on</string>
+    <string name="no_control">Allow WireGuard tunnel control in app permissions.</string>
+    <string name="resume">Open WG Home to resume automation.</string>
+    <string name="inactive">Automation is off</string>
+    <string name="enable">Enable automation</string>
+    <string name="disable">Disable automation</string>
+    <string name="tunnel">WireGuard tunnel</string>
+    <string name="hint">Exact tunnel name</string>
+    <string name="home">Home Wi-Fi</string>
+    <string name="description">Turn the tunnel off on these networks and on everywhere else.</string>
+    <string name="add_current">Add current Wi-Fi</string>
+    <string name="add_name">Enter name</string>
+    <string name="add">Add</string>
+    <string name="remove">Remove %1$s</string>
+    <string name="ssid">Wi-Fi name (SSID)</string>
+    <string name="invalid_ssid">Enter a name of 1–32 bytes.</string>
+    <string name="invalid_name">Use 1–15 letters, digits or _ = + . -</string>
+    <string name="no_ssid">Connect to Wi-Fi and allow precise location to read its name.</string>
+    <string name="setup">Before enabling automation</string>
+    <string name="steps">In WireGuard, connect once to approve the VPN. Under Settings → Advanced, enable “Allow remote control apps”.</string>
+    <string name="privacy">Android requires precise location to read Wi-Fi names. WG Home does not collect coordinates or have internet access.</string>
+    <string name="boot">To resume after restart, set Location to “Allow all the time” in app permissions.</string>
+    <string name="app_settings">App permissions</string>
+    <string name="location_off">Turn on Location to read Wi-Fi names.</string>
+    <string name="need_location">Allow precise location in app permissions.</string>
+    <string name="missing">Install the official WireGuard app first.</string>
+    <string name="empty">No home networks yet</string>
+</resources>
