@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+case "${1:-}" in
+  ""|--prebuilt|--preview) ;;
+  *) echo "Usage: $0 [--preview|--prebuilt]" >&2; exit 2 ;;
+esac
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 if [[ -d "$HOME/Android/JDK" ]]; then
   export JAVA_HOME="$HOME/Android/JDK"
@@ -18,4 +22,8 @@ echo "f92971bc804f4c448e8845ae97e426095eab06ec09a2473a3fa2cfe7288e3298  $WG_APK"
 if [[ ${1:-} != --prebuilt ]]; then
   (cd .. && ./gradlew --no-daemon :app:assembleDebug)
 fi
-go test -tags emulator -timeout 8m -count=1 -v -run '^TestWireGuardConnectivity$' .
+if [[ ${1:-} == --preview ]]; then
+  WG_HOME_PREVIEW=1 go test -tags emulator -timeout 0 -count=1 -v -run '^TestPreview$' .
+else
+  go test -tags emulator -timeout 8m -count=1 -v -run '^TestWireGuardConnectivity$' .
+fi

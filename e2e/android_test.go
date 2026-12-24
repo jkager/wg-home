@@ -4,9 +4,9 @@ package e2e
 
 import "testing"
 
-func TestWireGuardConnectivity(t *testing.T) {
+func prepareHome(t *testing.T, visible bool) (homeApp, endpoint) {
 	service := startEndpoint(t)
-	phone := startEmulator(t)
+	phone := startEmulator(t, visible)
 	wg := installWireGuard(phone, service.client)
 
 	// Prove the endpoint and obtain Android VPN consent before testing WG Home.
@@ -22,7 +22,12 @@ func TestWireGuardConnectivity(t *testing.T) {
 	phone.expectService(service, false)
 
 	wg.allowRemoteControl()
-	app := installHome(phone)
+	return installHome(phone), service
+}
+
+func TestWireGuardConnectivity(t *testing.T) {
+	app, service := prepareHome(t, false)
+	phone := app.androidDevice
 	app.configure("HomeTest")
 	phone.must("shell", "input", "keyevent", "KEYCODE_HOME")
 	phone.setWiFi(false)
@@ -62,7 +67,7 @@ func (app homeApp) configure(tunnel string) {
 	app.tap("permission_allow_foreground_only_button")
 	app.find("AndroidWifi")
 	app.tap("Enable automation")
-	app.tap("permission_allow_button") // WireGuard control
-	app.tap("permission_allow_button") // Notifications
-	app.find("Disable automation")
+	// Both Android dialogs have the same button ID. Wait for the app
+	// to reappear instead of assuming exactly two taps were delivered.
+	app.waitForElement("Disable automation", "permission_allow_button")
 }

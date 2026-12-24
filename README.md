@@ -45,6 +45,29 @@ direct access works. WireGuard owns the keys, routing and DNS. Transitions
 can interrupt connections. There is no kill switch or leak prevention.
 See [security and permissions](SECURITY.md).
 
+## Try the UI locally
+
+From the repository root, run
+
+```sh
+./e2e/run-android.sh --preview
+```
+
+Wait for **Preview ready** in the terminal. The test fixture installs
+both apps in a disposable Android 17 emulator, imports the temporary
+**HomeTest** tunnel, approves VPN access and enables remote control.
+It checks the tunnel, turns it off and opens WG Home for you.
+
+Enter **HomeTest**, tap **Add current Wi-Fi** to save **AndroidWifi**,
+then enable automation and grant the prompts. Switch Wi-Fi off and
+back on in Android Quick Settings. Check the tunnel switch in WireGuard
+and the request in WG Home. Only the test service is routed through
+the disposable peer.
+
+Leave the terminal running. Close the emulator window to end the session.
+The next run starts fresh. Preview and automated tests share the same
+emulator port, so run one at a time. See the [prerequisites](e2e/README.md).
+
 ## Build and test
 
 Use JDK 21, the Android 17 SDK and build tools 37.0.0. Set

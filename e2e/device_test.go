@@ -19,9 +19,10 @@ import (
 type androidDevice struct {
 	t      *testing.T
 	serial string
+	done   <-chan error
 }
 
-func startEmulator(t *testing.T) *androidDevice {
+func startEmulator(t *testing.T, visible bool) *androidDevice {
 	dir := t.TempDir()
 	t.Setenv("ANDROID_AVD_HOME", dir)
 	name := fmt.Sprintf("wg-home-%d", os.Getpid())
@@ -32,13 +33,17 @@ func startEmulator(t *testing.T) *androidDevice {
 	if out, err := create.CombinedOutput(); err != nil {
 		t.Fatalf("create AVD: %v: %s", err, out)
 	}
-	emu := exec.Command("emulator", "-avd", name, "-port", port, "-no-window", "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "3072", "-partition-size", "3072")
+	emu := exec.Command("emulator", "-avd", name, "-port", port, "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "3072", "-partition-size", "3072")
+	if !visible {
+		emu.Args = append(emu.Args, "-no-window")
+	}
 	var boot bytes.Buffer
 	emu.Stdout, emu.Stderr = &boot, &boot
 	if err := emu.Start(); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
+	d.done = done
 	go func() { done <- emu.Wait(); close(done) }()
 	t.Cleanup(func() {
 		_ = emu.Process.Signal(os.Interrupt)
@@ -192,9 +197,9 @@ func (n node) find(selector string) string {
 
 func (d *androidDevice) find(selector string) string { return d.waitForElement(selector, "") }
 
-// Reopen a menu only while its launcher is still the visible screen.
+// Advance only while the expected prerequisite button is on screen.
 // Never repeat an action that toggles the VPN.
-func (d *androidDevice) waitForElement(selector, launcher string) string {
+func (d *androidDevice) waitForElement(selector, prerequisite string) string {
 	d.t.Helper()
 	var bounds string
 	var lastIDs []string
@@ -220,9 +225,9 @@ func (d *androidDevice) waitForElement(selector, launcher string) string {
 			return false
 		}
 		bounds = root.find(selector)
-		if bounds == "" && launcher != "" {
-			if button := root.find(launcher); button != "" {
-				d.tapBounds(launcher, button)
+		if bounds == "" && prerequisite != "" {
+			if button := root.find(prerequisite); button != "" {
+				d.tapBounds(prerequisite, button)
 			}
 		}
 		return bounds != ""

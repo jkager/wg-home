@@ -108,3 +108,11 @@ This passed locally in 102 seconds. Separately, a disposable development
 emulator restarted the foreground service after a reboot with background
 location granted. That check established service startup only. Physical
 phone behavior and real access point handoffs remain untested.
+
+## Interactive preview
+
+Run `./e2e/run-android.sh --preview` on a Linux desktop to exercise
+the same `prepareHome` setup as the automated test. It opens a visible
+window, waits for you at WG Home and keeps the local endpoint alive
+until the emulator closes. The controlled Android permission prompts
+belong to the interactive user after handoff. No saved AVD is required.
