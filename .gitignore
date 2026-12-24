@@ -9,3 +9,4 @@ local.properties
 *.key
 .metrics/
 coverage.out
+/e2e/target/

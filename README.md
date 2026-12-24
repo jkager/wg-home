@@ -28,3 +28,28 @@ signed APK releases through GitHub Actions.
 - **Home SSID** means a saved Wi-Fi network name where direct access is expected.
 - **Tunnel** means the named connection managed by the official WireGuard app.
 - **Test endpoint** means a temporary peer hosting a tunnel-only service.
+
+## Run the endpoint tests
+
+On Linux with Go 1.26 or newer, run the following as a regular user.
+
+```sh
+cd e2e
+go mod verify
+go test -count=1 -v ./...
+```
+
+The first build downloads pinned modules. The tests need only local UDP
+sockets. No Docker, kernel WireGuard interface, Android SDK, or home
+network credentials are required. Use `go test -race -count=1 ./...`
+to check concurrent access with a race-enabled Go toolchain.
+
+Each test starts its own wireguard-go peers on ephemeral IPv4 loopback
+ports. The HTTP listener lives inside the server's userspace IP stack.
+The positive test fetches a fresh challenge through the client's stack
+and then checks that the server port was released. The negative test
+changes the client's key and expects the connection attempt to time out.
+Keys live in memory only. Go runs cleanup when each test ends.
+
+This proves the Go-to-Go path. Android VPN consent, emulator networking,
+SSID changes and control of the official app still need separate tests.
