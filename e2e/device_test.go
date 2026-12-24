@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"os/exec"
@@ -26,18 +27,21 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 	dir := t.TempDir()
 	t.Setenv("ANDROID_AVD_HOME", dir)
 	name := fmt.Sprintf("wg-home-%d", os.Getpid())
-	port := "5582"
-	if visible {
-		port = "5580"
+	// Let the emulator allocate its own console/ADB pair, even for concurrent runs.
+	socket := &net.UnixAddr{Name: dir + "/console.sock", Net: "unix"}
+	console, err := net.ListenUnix("unix", socket)
+	if err != nil {
+		t.Fatal(err)
 	}
-	d := &androidDevice{t: t, serial: "emulator-" + port}
+	defer console.Close()
+	d := &androidDevice{t: t}
 	// Boot at 768x1280 and 320 dpi to avoid resizing the launcher during startup.
 	create := exec.Command("avdmanager", "create", "avd", "-n", name, "-k", "system-images;android-37.0;default;x86_64", "-d", "Nexus 4")
 	create.Stdin = strings.NewReader("no\n")
 	if out, err := create.CombinedOutput(); err != nil {
 		t.Fatalf("create AVD: %v: %s", err, out)
 	}
-	emu := exec.Command("emulator", "-avd", name, "-port", port, "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "3072", "-partition-size", "3072")
+	emu := exec.Command("emulator", "-avd", name, "-report-console", "unix:"+socket.Name, "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "3072", "-partition-size", "3072")
 	if !visible {
 		emu.Args = append(emu.Args, "-no-window")
 	}
@@ -68,15 +72,33 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 					t.Log(line)
 				}
 			}
-			t.Fatalf("emulator exited (%v), check KVM and port %s", err, port)
+			t.Fatalf("emulator exited (%v), check KVM", err)
 		default:
+		}
+		if d.serial == "" {
+			console.SetDeadline(time.Now().Add(time.Second))
+			conn, err := console.Accept()
+			if err != nil {
+				if os.IsTimeout(err) {
+					return false
+				}
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+			var port uint16
+			if _, err := fmt.Fscan(conn, &port); err != nil {
+				t.Fatalf("read emulator console port: %v", err)
+			}
+			d.serial = fmt.Sprintf("emulator-%d", port)
+			t.Logf("Using %s", d.serial)
 		}
 		out, err := d.adb("shell", "getprop", "sys.boot_completed")
 		return err == nil && out == "1"
 	})
 	actual, _, _ := strings.Cut(d.must("emu", "avd", "name"), "\n")
 	if strings.TrimSpace(actual) != name {
-		t.Fatalf("port %s belongs to another device", port)
+		t.Fatalf("%s belongs to another device", d.serial)
 	}
 	if d.must("shell", "getprop", "ro.build.version.sdk") != "37" {
 		t.Fatal("expected Android API 37")
@@ -225,7 +247,6 @@ func (d *androidDevice) waitForElement(selector, prerequisite string) string {
 			if !allowStartupWait {
 				d.t.Fatal("Android reported an unresponsive app while waiting for " + selector)
 			}
-			allowStartupWait = false
 			d.tapBounds("Android: wait for home screen before installing WireGuard", button)
 			return false
 		}

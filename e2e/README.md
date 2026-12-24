@@ -2,8 +2,7 @@
 
 ## Android prerequisites
 
-Use Linux with writable `/dev/kvm`, ports 5580–5581 free for preview
-or 5582–5583 for the automated run,
+Use Linux with writable `/dev/kvm`,
 Go 1.26 or newer, JDK 21, curl and sha256sum. The launcher uses
 `~/Android/JDK` if present, otherwise set `JAVA_HOME`. Set `ANDROID_HOME`
 if the SDK is outside `~/Android/Sdk`. Install command-line tools 24.0
@@ -93,7 +92,8 @@ Android reported an unresponsive app during first boot on a hosted
 runner. A successful retry had selected Wait before import, without
 establishing which app was affected. Require a visible launcher workspace
 before installing WireGuard. Only during this startup check may the test
-select Wait once. A later unresponsive-app prompt fails the UI step.
+select Wait within a two-minute deadline. A later unresponsive-app
+prompt fails the UI step.
 
 ## 2026-12-24 · WG Home integration
 

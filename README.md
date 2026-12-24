@@ -70,8 +70,8 @@ UDP port. The emulator reaches it through 10.0.2.2. No Docker, root
 access, production keys or separate server command are needed.
 
 Keep the terminal running. Close the emulator window to stop the peer
-and discard the temporary device. The next run starts fresh. Preview
-uses port 5580 and the automated test uses 5582. See the
+and discard the temporary device. The next run starts fresh. Android
+selects a free emulator port for each session. See the
 [prerequisites](e2e/README.md).
 
 ## Build and test
