@@ -26,7 +26,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-          cache: false
+          cache: true
+          cache-dependency-path: |
+            e2e/go.mod
+            e2e/go.sum
       - name: Verify dependencies
         run: |
           go mod download
@@ -37,18 +40,42 @@ jobs:
       - name: Test the tunnel with the race detector
         run: go test -race -count=1 -timeout=90s -cover -v ./...
 
-  app:
-    name: Android unit tests, lint and APKs
+  debug:
+    name: Build emulator APK
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/verification-metadata.xml', '**/*.gradle.kts') }}
+      - name: Build debug APK with JDK 21
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  app:
+    name: Android unit tests, lint and release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/verification-metadata.xml', '**/*.gradle.kts') }}
       - name: Test and build with JDK 21
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions app/build/outputs/apk/release/app-release-unsigned.apk > permissions.txt
           if grep -Fq android.permission.INTERNET permissions.txt; then
             echo "Unexpected internet permission"
@@ -56,18 +83,17 @@ jobs:
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
           name: unsigned-apk
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
   android:
-    needs: app
-    name: Android 17 / WireGuard 1.0.20260315
+    needs: debug
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [WireGuardConnectivity, History]
+    name: Android 17 / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     env:
@@ -79,7 +105,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-          cache: false
+          # Separate from the race-instrumented Go job.
+          cache: true
+          cache-dependency-path: e2e/go.sum
+      - name: Verify Go dependencies
+        run: cd e2e && go mod download && go mod verify
       - name: Prepare the disposable runner
         run: |
           if [[ ! -w /dev/kvm ]]; then
@@ -99,8 +129,8 @@ jobs:
         with:
           name: debug-apk
           path: app/build/outputs/apk/debug
-      - name: Exercise WG Home against the official WireGuard app
-        run: ./e2e/run-android.sh --prebuilt
+      - name: Exercise WG Home
+        run: ./e2e/run-android.sh --prebuilt "${{ matrix.suite }}"
 
   release:
     name: Sign and publish a tagged APK
