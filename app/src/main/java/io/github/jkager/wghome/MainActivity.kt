@@ -12,6 +12,7 @@ import android.widget.*
 import java.text.DateFormat
 
 class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListener {
+    private var checkOnLaunch = false
     private var current: String? = null
     private val wifi by lazy {
         WifiObserver(this) {
@@ -28,12 +29,22 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
             startActivity(Intent(this, LogActivity::class.java))
         }
         requireViewById<View>(R.id.setup).setOnClickListener { checklist() }
-        if (state == null && setup().remaining > 0) checklist()
+        checkOnLaunch = state == null
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (setup().remaining > 0) checklist()
+        checkOnLaunch = true
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        // Android can deliver both creation and a new intent when reopening
+        // an existing task after an update. Open at most one checklist.
+        if (checkOnLaunch) {
+            checkOnLaunch = false
+            if (setup().remaining > 0) checklist()
+        }
     }
 
     private fun checklist() = startActivity(Intent(this, SetupActivity::class.java))
