@@ -244,6 +244,11 @@ func (d *androidDevice) waitForElement(selector, prerequisite string) string {
 		}
 		lastIDs = regexp.MustCompile(`resource-id="[^"]+"`).FindAllString(dump, 30)
 		if button := root.find("aerr_wait"); button != "" {
+			events, err := d.adb("logcat", "-b", "events", "-d", "-v", "threadtime", "-v", "epoch", "-s", "am_anr:I")
+			if err != nil {
+				events = ""
+			}
+			d.t.Logf("While waiting for %s, latest Android ANR event: %s", selector, latestANR(events))
 			if !allowStartupWait {
 				d.t.Fatal("Android reported an unresponsive app while waiting for " + selector)
 			}
