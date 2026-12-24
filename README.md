@@ -148,6 +148,15 @@ See the [emulator setup and verification log](e2e/README.md).
 
 [GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
 runs on pull requests, pushes to main, version tags and manual dispatch.
+The debug build, Go race tests and Android checks start in parallel.
+Once the debug APK is ready, connectivity and history tests each run
+on a fresh emulator. CI caches Gradle dependencies, Go modules and Go
+build output. Both emulator suites run on every build.
+
+On version tags, a separate job signs and publishes the release
+APK after all checks pass. It uses no build caches and only this job
+receives the signing credentials.
+
 The debug APK is a test artifact. Disposable CI signing keys can differ
 between runs. Use a consistently signed release for long-term installation.
 
