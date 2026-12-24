@@ -1,72 +1,73 @@
 # WG Home
 
-WG Home is a planned Android companion for the official WireGuard app.
-Its goal is to keep home services reachable at the same addresses at home
-and away. There is no Android app or installable APK yet.
+WG Home keeps home services within reach by controlling one tunnel in the
+official WireGuard app. It targets Android 17 (API 37) and WireGuard
+1.0.20260315. This is a development build tested on an emulator.
 
-With automation enabled, an exact, case-sensitive match against any saved
-home Wi-Fi name requests the configured tunnel **down**. Every other state,
-including an unknown SSID or no Wi-Fi, requests it **up**. Disabling
-automation leaves the tunnel alone.
+| When automation is enabled | Request |
+| --- | --- |
+| Connected Wi-Fi name exactly matches a saved name | Turn the tunnel off |
+| Other Wi-Fi, no Wi-Fi or unreadable name | Turn the tunnel on |
+| Edit the home network list | Recheck the connection |
 
-A home SSID is a convenience signal. Names can be copied, and connecting
-to Wi-Fi does not prove that home services are reachable. Switching takes
-time. This app cannot guarantee uninterrupted connectivity or prevent leaks.
+Names are case-sensitive and spaces matter. An empty list means the
+tunnel is requested on everywhere. A 1.5-second grace period on Wi-Fi
+loss allows for handoffs. A new Wi-Fi connection is evaluated as soon
+as Android supplies its details. Disabling automation leaves the tunnel
+alone. Disable it before changing the tunnel name.
 
-## Privacy and development
+## Setup
 
-WireGuard keeps the VPN keys and handles routing. The companion should
-need no internet permission, analytics, or access to tunnel configuration.
-Android may restrict SSID visibility. Test permission loss explicitly.
+1. Install [WireGuard](https://www.wireguard.com/install/) and configure
+   a working tunnel. Connect once and approve Android’s VPN prompt.
+   Confirm that your home services work over mobile data.
+2. In WireGuard, open **Settings → Advanced → Allow remote control apps**.
+3. In WG Home, enter the exact tunnel name. Use **Add current Wi-Fi**
+   or **Enter name** to save each Wi-Fi network with direct home access.
+   The × button removes a name.
+4. Choose **Enable automation**. Allow precise location and WireGuard
+   tunnel control. Leave Android Location on. Allow notifications to
+   see the latest request while the app is in the background.
+5. For automatic restart after reboot or app update, open **App permissions**
+   in WG Home and set **Permissions → Location → Allow all the time**.
+   Otherwise, reopen WG Home and enable automation after restart.
 
-The test infrastructure exercises the official WireGuard app against a
-disposable local peer. Automatic SSID-based switching is still to come.
+The status line reports the request. WireGuard does not send an
+acknowledgment. If nothing happens, check the exact name, remote control
+setting, permissions and the tunnel in WireGuard. The app does not poll
+WireGuard or override manual changes continuously.
 
-## Terms
+## Limits
 
-- **Home SSID** means a saved Wi-Fi network name where direct access is expected.
-- **Tunnel** means the named connection managed by the official WireGuard app.
-- **Test endpoint** means a temporary peer hosting a tunnel-only service.
+The app never tests whether a home service is reachable. A copied SSID can
+cause the same decision as your home network. Choose only networks where
+direct access works. WireGuard owns the keys, routing and DNS. Transitions
+can interrupt connections. There is no kill switch or leak prevention.
+See [security and permissions](SECURITY.md).
 
-## Run the endpoint tests
+## Build and test
 
-[GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
-runs the Go and Android suites in separate jobs on pushes to
-`main`, pull requests and manual runs.
-
-On Linux with Go 1.26 or newer, run the following as a regular user.
-
-```sh
-cd e2e
-go mod verify
-go test -count=1 -v ./...
-```
-
-The first build downloads pinned modules. The tests need only local UDP
-sockets. No Docker, kernel WireGuard interface, Android SDK, or home
-network credentials are required. Use `go test -race -count=1 ./...`
-to check concurrent access with a race-enabled Go toolchain.
-
-Each test starts its own wireguard-go peers on ephemeral IPv4 loopback
-ports. The HTTP listener lives inside the server's userspace IP stack.
-The positive test fetches a fresh challenge through the client's stack
-and then checks that the server port was released. The negative test
-changes the client's key and expects the connection attempt to time out.
-Keys live in memory only. Go runs cleanup when each test ends.
-
-## Run the Android 17 test
-
-From the repository root on Linux with KVM and Go, run
+Use JDK 21, the Android 17 SDK and build tools 37.0.0. Set
+`ANDROID_HOME` and `JAVA_HOME` to their installation directories.
+On the original Linux development host these are `~/Android/Sdk`
+and `~/Android/JDK`.
 
 ```sh
+./gradlew testDebugUnitTest lintDebug assembleDebug
+(cd e2e && go test -count=1 -race ./...)
 ./e2e/run-android.sh
 ```
 
-The test creates a fresh Android 17 device on emulator port 5580. It
-imports a disposable peer into WireGuard 1.0.20260315, accepts the VPN
-prompt and checks the private service on Wi-Fi, simulated mobile data
-and Wi-Fi again. It checks that the service is unreachable before and
-after the tunnel. It runs without a phone or home VPN.
+The first command produces `app/build/outputs/apk/debug/app-debug.apk`.
+The second needs Go 1.26 or later. The third runs a disposable Android 17
+emulator, installs both apps and checks real WireGuard traffic. See the
+[emulator setup and verification log](e2e/README.md).
 
-See [Android prerequisites and test notes](e2e/README.md) for SDK setup,
-isolation and failure diagnostics.
+[GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
+runs on pull requests, pushes to main, version tags and manual dispatch.
+The debug APK is a test artifact. Disposable CI signing keys can differ
+between runs. Use a consistently signed release for long-term installation.
+
+## License
+
+[MIT](LICENSE)

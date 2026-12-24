@@ -9,7 +9,7 @@ if the SDK is outside `~/Android/Sdk`. Install command-line tools 24.0
 and these SDK packages after reviewing the Android SDK license.
 
 ```sh
-sdkmanager platform-tools emulator 'system-images;android-37.0;default;x86_64'
+sdkmanager platform-tools 'platforms;android-37.0' 'build-tools;37.0.0' emulator 'system-images;android-37.0;default;x86_64'
 ```
 
 Run `./e2e/run-android.sh` from the repository root. The launcher checks
@@ -93,3 +93,18 @@ runner. A successful retry had selected Wait before import, without
 establishing which app was affected. Require a visible launcher workspace
 before installing WireGuard. Only during this startup check may the test
 select Wait once. A later unresponsive-app prompt fails the UI step.
+
+## 2026-12-24 · WG Home integration
+
+The launcher builds the debug app locally. In CI, `--prebuilt` uses the
+debug artifact from the app job. After proving the tunnel independently,
+the emulator enables WireGuard remote control, installs WG Home and grants
+permissions through the Android UI. It adds AndroidWifi, backgrounds WG
+Home and verifies both directions of the switch using the private HTTP
+challenge. It removes the SSID, checks that the tunnel comes up, disables
+automation and adds the SSID back. The tunnel must remain usable.
+
+This passed locally in 102 seconds. Separately, a disposable development
+emulator restarted the foreground service after a reboot with background
+location granted. That check established service startup only. Physical
+phone behavior and real access point handoffs remain untested.
