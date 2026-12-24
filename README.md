@@ -55,5 +55,5 @@ and then checks that the server port was released. The negative test
 changes the client's key and expects the connection attempt to time out.
 Keys live in memory only. Go runs cleanup when each test ends.
 
-This proves the Go-to-Go path. Android VPN consent, emulator networking,
-SSID changes and control of the official app still need separate tests.
+These automated tests cover the Go-to-Go path. See the [verification log](e2e/README.md)
+for the manual Android 17 test. Automatic SSID-based switching remains untested.
