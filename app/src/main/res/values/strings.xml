@@ -7,30 +7,16 @@
     <string name="no_wifi">No readable Wi-Fi · Requested %1$s on</string>
     <string name="no_control">Allow WireGuard tunnel control in app permissions.</string>
     <string name="resume">Open WG Home to resume automation.</string>
-    <string name="inactive">Automation is off</string>
     <string name="enable">Enable automation</string>
     <string name="disable">Disable automation</string>
     <string name="tunnel">WireGuard tunnel</string>
     <string name="hint">Exact tunnel name</string>
-    <string name="home">Home Wi-Fi</string>
-    <string name="description">Turn the tunnel off on these networks and on everywhere else.</string>
-    <string name="add_current">Add current Wi-Fi</string>
     <string name="add_name">Enter name</string>
-    <string name="add">Add</string>
-    <string name="remove">Remove %1$s</string>
     <string name="ssid">Wi-Fi name (SSID)</string>
     <string name="invalid_ssid">Enter a name of 1–32 bytes.</string>
     <string name="invalid_name">Use 1–15 letters, digits or _ = + . -</string>
-    <string name="no_ssid">Connect to Wi-Fi and allow precise location to read its name.</string>
-    <string name="setup">Before enabling automation</string>
-    <string name="steps">In WireGuard, connect once to approve the VPN. Under Settings → Advanced, enable “Allow remote control apps”.</string>
-    <string name="privacy">Android requires precise location to read Wi-Fi names. WG Home does not collect coordinates or have internet access.</string>
-    <string name="boot">To resume after restart, set Location to “Allow all the time” in app permissions.</string>
-    <string name="app_settings">App permissions</string>
-    <string name="location_off">Turn on Location to read Wi-Fi names.</string>
-    <string name="need_location">Allow precise location in app permissions.</string>
+    <string name="setup">Setup checklist</string>
     <string name="missing">Install the official WireGuard app first.</string>
-    <string name="empty">No home networks yet</string>
     <string name="retry">Retry now</string>
     <string name="log_title">Activity log</string>
     <string name="record">Record activity</string>
@@ -41,13 +27,14 @@
     <string name="clear_question">Permanently delete all entries?</string>
     <string name="clear">Clear</string>
     <string name="keep">Keep for %1$dd %2$dh %3$dm</string>
+    <string name="unlimited">Keep forever</string>
     <string name="forever">Keep until cleared</string>
     <string name="retention">Log retention</string>
-    <string name="retention_hint">Use zeros for no cleanup. Shortening retention deletes older entries immediately.</string>
+    <string name="retention_hint">Shortening retention deletes older entries immediately.</string>
     <string name="days">Days</string>
     <string name="hours">Hours</string>
     <string name="minutes">Minutes</string>
-    <string name="invalid_duration">Enter days, hours (0–23) and minutes (0–59).</string>
+    <string name="invalid_duration">Enter at least one minute or select Keep forever. Hours must be 0–23 and minutes 0–59.</string>
     <string name="save">Save</string>
     <string name="newer">Newer</string>
     <string name="older">Older</string>
@@ -58,4 +45,7 @@
     <string name="export_hint">The latest 100 events include real Wi-Fi names, access point addresses, tunnel names, timestamps and device status. Review before sharing.</string>
     <string name="exported">Diagnostics saved</string>
     <string name="export_error">Could not save diagnostics</string>
+    <string name="log_settings">Log settings</string>
+    <string name="more">More actions</string>
+    <string name="continue_home">Continue to WG Home</string>
 </resources>

@@ -16,7 +16,7 @@ Names are case-sensitive and spaces matter. An empty list means the
 tunnel is requested on everywhere. A 1.5-second grace period on Wi-Fi
 loss allows for handoffs. A new Wi-Fi connection is evaluated as soon
 as Android supplies its details. Disabling automation leaves the tunnel
-alone. Disable it before changing the tunnel name.
+alone. Changing the tunnel name pauses automation.
 
 ## Setup
 
@@ -24,15 +24,28 @@ alone. Disable it before changing the tunnel name.
    a working tunnel. Connect once and approve Android’s VPN prompt.
    Confirm that your home services work over mobile data.
 2. In WireGuard, open **Settings → Advanced → Allow remote control apps**.
-3. In WG Home, enter the exact tunnel name. Use **Add current Wi-Fi**
-   or **Enter name** to save each Wi-Fi network with direct home access.
-   The × button removes a name.
-4. Choose **Enable automation**. Allow precise location and WireGuard
-   tunnel control. Leave Android Location on. Allow notifications to
-   see the latest request while the app is in the background.
-5. For automatic restart after reboot or app update, open **App permissions**
-   in WG Home and set **Permissions → Location → Allow all the time**.
-   Otherwise, reopen WG Home and enable automation after restart.
+3. Open WG Home. **Setup checklist** opens when any required step is
+   missing. Allow tunnel control and precise location. Keep Android
+   Location on. Set **WireGuard → App battery usage → Unrestricted**.
+   This allows WireGuard to start its VPN service when idle.
+4. Enter the exact tunnel name. Confirm remote control and VPN approval
+   manually after checking them in WireGuard. WG Home checks the name
+   format only. It cannot list tunnels or read these WireGuard settings.
+5. Choose **Continue to WG Home**, then **Add network**. Save the current
+   Wi-Fi name or type a different one. Tap a saved network to remove it.
+   Turn on **Automatic switching**.
+
+Back always opens Home from the checklist. The checklist icon shows a red
+count of missing requirements. Recommendations do not affect that count.
+The version, version code and UTC build time are at the bottom of the
+checklist and in exported diagnostics.
+
+**Updates and restarts** preserve the automatic switching preference.
+For automatic restart, grant **Location → Allow all the time**. Without
+that permission, open WG Home after a reboot or update to resume monitoring.
+Allow notifications for status and restart reminders. When upgrading from
+v0.1.0, complete the two new confirmations. An already enabled monitor
+continues to use the saved tunnel while confirmation is pending.
 
 The status line reports the request. WireGuard does not send an
 acknowledgment. If nothing happens, check the exact name, remote control
@@ -41,12 +54,12 @@ WireGuard or override manual changes continuously.
 
 ## Activity log and troubleshooting
 
-Recording is on by default for seven days. Tap **Activity log** and the
-retention button to set days, hours and minutes. All zeros means keep
+Recording is on by default for seven days. Open **Activity log → Log settings** and tap
+the retention button to set days, hours and minutes. Select **Keep forever** to keep
 entries until you clear them. Shortening the duration removes old events.
 Android may defer background cleanup while asleep. The app also removes
 expired entries before display or export and on new activity. Unchecking
-**Record activity** stops new entries. Use **Clear log** to delete history.
+**Record activity** stops new entries. Use **More actions → Clear log** to delete history.
 
 If the tunnel fails to start, wait at least five seconds, check WireGuard
 and tap **Retry now** in WG Home. This checks Wi-Fi again and resends the
@@ -57,7 +70,7 @@ and about five seconds later. A newer command supersedes the pending check.
 VPN visibility is specific to WG Home. Another VPN or an app exclusion
 can make this different from the state of the intended WireGuard tunnel.
 
-**Activity log → Export diagnostics** offers **Save file** or **Copy**.
+**Activity log → More actions → Export diagnostics** offers **Save file** or **Copy**.
 Both include the latest 100 entries with UTC timestamps, app versions,
 permissions and current network state. The screen uses local time.
 **These reports contain real network names, access point addresses and
@@ -71,8 +84,7 @@ preferences through device transfer or an eligible encrypted backup.
 Availability depends on the device, installer and backup provider.
 History, monitoring state and last request stay out of backups. Configure
 the actual tunnel separately in WireGuard, check permissions and enable
-automation on the new phone. After an in-place update, check automation
-if you have not granted background location.
+automation on the new phone. Manual confirmations are device-specific.
 
 ## Limits
 
@@ -95,8 +107,8 @@ both apps in a disposable Android 17 emulator, imports the temporary
 **HomeTest** tunnel, approves VPN access and enables remote control.
 It checks the tunnel, turns it off and opens WG Home for you.
 
-Enter **HomeTest**, tap **Add current Wi-Fi** to save **AndroidWifi**,
-then enable automation and grant the prompts. Switch Wi-Fi off and
+Complete the checklist for **HomeTest**, use **Add network** to save
+**AndroidWifi**, then turn on automatic switching. Switch Wi-Fi off and
 back on in Android Quick Settings. Check the tunnel switch in WireGuard
 and the request in WG Home. Only the test service is routed through
 the disposable peer.

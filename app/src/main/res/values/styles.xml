@@ -28,4 +28,9 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/accent</item>
     </style>
+    <style name="Icon">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+    </style>
 </resources>

@@ -34,8 +34,9 @@ fun Context.snapshot(): String {
 
 fun Context.diagnostics(rows: List<Entry>): String {
     return buildString {
-        appendLine("WG Home ${packageManager.getPackageInfo(packageName, 0).versionName} · API ${Build.VERSION.SDK_INT}")
+        appendLine("$buildInfo · API ${Build.VERSION.SDK_INT}")
         appendLine("WireGuard " + runCatching { packageManager.getPackageInfo(WG, 0).versionName }.getOrNull())
+        appendLine("WireGuard battery exemption=${unrestricted()}")
         appendLine("Automation=${settings().enabled} recording=$recording control=${granted(CONTROL)}")
         appendLine("Location=${locationOn()} precise=${granted(permission.ACCESS_FINE_LOCATION)} background=${granted(permission.ACCESS_BACKGROUND_LOCATION)}")
         appendLine("Now · ${snapshot()}")
@@ -43,3 +44,8 @@ fun Context.diagnostics(rows: List<Entry>): String {
         appendLine(report(rows))
     }
 }
+
+fun Context.unrestricted() = getSystemService(PowerManager::class.java)!!.isIgnoringBatteryOptimizations(WG)
+
+val buildInfo = "WG Home ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Built " +
+    BuildConfig.BUILT_AT.replace('T', ' ').replace("Z", " UTC")
