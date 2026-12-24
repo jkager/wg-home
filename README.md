@@ -31,6 +31,10 @@ signed APK releases through GitHub Actions.
 
 ## Run the endpoint tests
 
+[GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
+runs dependency checks, Go vet and the race-enabled tests on pushes to
+`main`, pull requests and manual runs.
+
 On Linux with Go 1.26 or newer, run the following as a regular user.
 
 ```sh
