@@ -55,6 +55,13 @@ jobs:
           if [[ ! -w /dev/kvm ]]; then
             sudo chown "$USER" /dev/kvm
           fi
-          sdkmanager 'platform-tools' emulator 'system-images;android-37.0;default;x86_64'
+          # Runner images ship older command-line tools. Use the same release as the local AVD.
+          curl -fsSL --retry 2 -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+          echo "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3  tools.zip" | sha256sum -c
+          unzip -q tools.zip -d "$RUNNER_TEMP"
+          tools="$ANDROID_HOME/cmdline-tools/wg-home"
+          mv "$RUNNER_TEMP/cmdline-tools" "$tools"
+          echo "$tools/bin" >> "$GITHUB_PATH"
+          "$tools/bin/sdkmanager" emulator 'system-images;android-37.0;default;x86_64'
       - name: Exercise the official WireGuard app
         run: ./e2e/run-android.sh

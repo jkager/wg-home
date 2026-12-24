@@ -5,7 +5,7 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 if [[ -d "$HOME/Android/JDK" ]]; then
   export JAVA_HOME="$HOME/Android/JDK"
 fi
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"
 apk=com.wireguard.android-1.0.20260315.apk
 export WG_APK="$HOME/Android/$apk"
 if [[ ! -f "$WG_APK" ]]; then
