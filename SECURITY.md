@@ -52,3 +52,15 @@ build runner was uncompromised.
 
 Report a security issue privately to the repository owner before
 publishing details.
+
+Release Drafter updates a draft after each push to main and proposes the
+next patch version. Review the notes and adjust the draft tag and title
+for a different version. Keep it a draft. Set the release environment
+variable `ANDROID_SIGNER_SHA256` to the expected certificate SHA-256
+digest in lowercase hexadecimal without separators. The signing job
+checks the signer before uploading anything.
+
+To publish, push the matching version tag on the tested main commit.
+The workflow uploads both files to the matching draft and publishes it
+only after the uploads succeed. Publishing the draft by hand skips this
+sequence.

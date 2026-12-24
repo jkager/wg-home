@@ -117,6 +117,7 @@ jobs:
           name: unsigned-apk
       - name: Sign on a clean runner
         env:
+          EXPECTED_SIGNER: ${{ vars.ANDROID_SIGNER_SHA256 }}
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
@@ -129,9 +130,16 @@ jobs:
           trap 'rm -f "$store"' EXIT
           printf %s "${KEYSTORE:?Missing release keystore}" | base64 --decode > "$store"
           "$tools/apksigner" sign --ks "$store" --ks-pass env:PASSWORD --key-pass env:PASSWORD --out wg-home.apk app-release-unsigned.apk
-          "$tools/apksigner" verify wg-home.apk
+          "$tools/apksigner" verify --print-certs wg-home.apk > certificate.txt
+          signer=$(sed -n "s/^.* certificate SHA-256 digest: //p" certificate.txt | sort -u)
+          test "$signer" = "${EXPECTED_SIGNER:?Missing signer fingerprint}"
           sha256sum wg-home.apk > wg-home.apk.sha256
       - name: Publish signed APK and checksum
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" wg-home.apk wg-home.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          tag="$GITHUB_REF_NAME"
+          test "$(gh release view "$tag" -R "$repo" --json isDraft --jq .isDraft)" = true
+          gh release upload "$tag" -R "$repo" wg-home.apk wg-home.apk.sha256
+          gh release edit "$tag" -R "$repo" --verify-tag --draft=false
