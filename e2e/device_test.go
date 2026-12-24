@@ -72,6 +72,13 @@ func startEmulator(t *testing.T) androidDevice {
 	if d.must("shell", "getprop", "ro.build.version.sdk") != "37" {
 		t.Fatal("expected Android API 37")
 	}
+	// Slow, headless runners can lock the screen during first boot.
+	d.must("shell", "settings", "put", "system", "screen_off_timeout", "600000")
+	d.must("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+	d.must("shell", "wm", "dismiss-keyguard")
+	for _, name := range []string{"window_animation_scale", "transition_animation_scale", "animator_duration_scale"} {
+		d.must("shell", "settings", "put", "global", name, "0")
+	}
 	return d
 }
 
@@ -175,25 +182,46 @@ func (n node) find(selector string) string {
 	return ""
 }
 
-func (d androidDevice) find(selector string) string {
+func (d androidDevice) find(selector string) string { return d.waitForElement(selector, "") }
+
+// Reopen a menu only while its launcher is still the visible screen.
+// Never repeat an action that toggles the VPN.
+func (d androidDevice) waitForElement(selector, launcher string) string {
 	d.t.Helper()
 	var bounds string
-	d.wait("UI element "+selector, 35*time.Second, func() bool {
+	var lastIDs []string
+	defer func() {
+		if bounds == "" {
+			d.t.Logf("Last visible resource IDs: %v", lastIDs)
+		}
+	}()
+	d.wait("UI element "+selector, 50*time.Second, func() bool {
 		dump, err := d.adb("exec-out", "uiautomator", "dump", "/dev/tty")
 		var root node
 		if err != nil || xml.Unmarshal([]byte(dump), &root) != nil {
 			return false
 		}
+		lastIDs = regexp.MustCompile(`resource-id="[^"]+"`).FindAllString(dump, 30)
 		bounds = root.find(selector)
+		if bounds == "" && launcher != "" {
+			if button := root.find(launcher); button != "" {
+				d.tapBounds(launcher, button)
+			}
+		}
 		return bounds != ""
 	})
 	return bounds
 }
 
 func (d androidDevice) tap(selector string) {
+	d.tapBounds(selector, d.find(selector))
+}
+
+func (d androidDevice) tapBounds(selector, bounds string) {
 	var l, t, r, b int
-	if _, err := fmt.Sscanf(d.find(selector), "[%d,%d][%d,%d]", &l, &t, &r, &b); err != nil {
+	if _, err := fmt.Sscanf(bounds, "[%d,%d][%d,%d]", &l, &t, &r, &b); err != nil {
 		d.t.Fatal(err)
 	}
+	d.t.Log("Tapping", selector)
 	d.must("shell", "input", "tap", fmt.Sprint((l+r)/2), fmt.Sprint((t+b)/2))
 }

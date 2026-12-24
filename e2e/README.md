@@ -71,3 +71,17 @@ data removed the test peer before shutdown.
 
 This was a manual test of the official client. The overlay and keys
 were discarded. The automated Android test now reproduces this scenario.
+
+## 2026-12-24 · Automated Android test
+
+The first automated run caught ADB's CRLF device-name output. The hosted
+runner needed an explicit SDK tools path and a smaller emulator data
+partition. On a slow boot the add button could remain visible after a
+tap. The test now checks the active screen before reopening the menu and
+only taps the tunnel switch once per transition.
+
+A fresh local run passed in 52 seconds. The private challenge matched on
+Wi-Fi, mobile data and Wi-Fi again. Both negative controls passed. A
+deliberately invalid local APK was rejected before boot. Use the
+[workflow history](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
+to check hosted results for a particular commit.

@@ -16,7 +16,7 @@ func installWireGuard(d androidDevice, p peer) wireGuardApp {
 	if !strings.Contains(d.must("install", os.Getenv("WG_APK")), "Success") {
 		d.t.Fatal("WireGuard install failed")
 	}
-	d.must("shell", "am", "start", "-n", "com.wireguard.android/.activity.MainActivity")
+	d.must("shell", "am", "start", "-W", "-n", "com.wireguard.android/.activity.MainActivity")
 	enc := base64.StdEncoding.EncodeToString
 	cfg := fmt.Sprintf("[Interface]\nPrivateKey = %s\nAddress = %s/32\n\n[Peer]\nPublicKey = %s\nAllowedIPs = %s/32\nEndpoint = 10.0.2.2:%d\n", enc(p.key.Bytes()), p.local, enc(p.remoteKey.Bytes()), p.allowed, p.remote.Port())
 	path := filepath.Join(d.t.TempDir(), "HomeTest.conf")
@@ -29,8 +29,8 @@ func installWireGuard(d androidDevice, p peer) wireGuardApp {
 		d.t.Fatal(err)
 	}
 	d.must("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://"+dest)
-	d.tap("create_fab")
-	d.tap("Import from file or archive")
+	const importFile = "Import from file or archive"
+	d.tapBounds(importFile, d.waitForElement(importFile, "create_fab"))
 	d.tap("HomeTest.conf")
 	d.find("HomeTest")
 	d.must("shell", "rm", dest)
