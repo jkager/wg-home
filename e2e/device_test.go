@@ -31,7 +31,8 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 		port = "5580"
 	}
 	d := &androidDevice{t: t, serial: "emulator-" + port}
-	create := exec.Command("avdmanager", "create", "avd", "-n", name, "-k", "system-images;android-37.0;default;x86_64", "-d", "pixel_7")
+	// Boot at 768x1280 and 320 dpi to avoid resizing the launcher during startup.
+	create := exec.Command("avdmanager", "create", "avd", "-n", name, "-k", "system-images;android-37.0;default;x86_64", "-d", "Nexus 4")
 	create.Stdin = strings.NewReader("no\n")
 	if out, err := create.CombinedOutput(); err != nil {
 		t.Fatalf("create AVD: %v: %s", err, out)
@@ -80,9 +81,6 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 	if d.must("shell", "getprop", "ro.build.version.sdk") != "37" {
 		t.Fatal("expected Android API 37")
 	}
-	// Reduce software rendering load on two-core runners.
-	d.must("shell", "wm", "size", "720x1280")
-	d.must("shell", "wm", "density", "320")
 	// Slow, headless runners can lock the screen during first boot.
 	d.must("shell", "settings", "put", "system", "screen_off_timeout", "600000")
 	d.must("shell", "input", "keyevent", "KEYCODE_WAKEUP")
@@ -207,12 +205,16 @@ func (d *androidDevice) waitForElement(selector, prerequisite string) string {
 	var bounds string
 	var lastIDs []string
 	allowStartupWait := selector == homeScreen
+	timeout := 50 * time.Second
+	if allowStartupWait {
+		timeout = 2 * time.Minute
+	}
 	defer func() {
 		if bounds == "" {
 			d.t.Logf("Last visible resource IDs: %v", lastIDs)
 		}
 	}()
-	d.wait("UI element "+selector, 50*time.Second, func() bool {
+	d.wait("UI element "+selector, timeout, func() bool {
 		dump, err := d.adb("exec-out", "uiautomator", "dump", "/dev/tty")
 		var root node
 		if err != nil || xml.Unmarshal([]byte(dump), &root) != nil {
