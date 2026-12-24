@@ -34,6 +34,8 @@ func TestWireGuardConnectivity(t *testing.T) {
 	phone := app.androidDevice
 	app.configure("HomeTest")
 	phone.must("shell", "input", "keyevent", "KEYCODE_HOME")
+	phone.must("shell", "am", "kill", "com.wireguard.android")
+	phone.must("shell", "am", "make-uid-idle", "com.wireguard.android")
 	phone.must("shell", "input", "keyevent", "KEYCODE_SLEEP")
 	phone.expectScreenOff()
 	phone.setWiFi(false)
@@ -50,7 +52,7 @@ func TestWireGuardConnectivity(t *testing.T) {
 	// An edit takes effect immediately. Disabling must leave the active tunnel alone.
 	app.open()
 	app.tap("Activity log")
-	app.find("Clear log")
+	app.find("Log settings")
 	dump := phone.must("exec-out", "uiautomator", "dump", "/dev/tty")
 	if !strings.Contains(dump, "Requested HomeTest on") {
 		phone.must("shell", "input", "swipe", "380", "1050", "380", "550", "350")
@@ -61,13 +63,16 @@ func TestWireGuardConnectivity(t *testing.T) {
 			t.Fatalf("missing log detail %s", expected)
 		}
 	}
+	app.tap("More actions")
 	app.tap("Export diagnostics")
 	app.tap("button3")
+	app.tap("More actions")
 	app.tap("Clear log")
 	app.tap("button1")
 	app.find("No activity yet")
 	phone.must("shell", "input", "keyevent", "KEYCODE_BACK")
-	app.tap("Remove AndroidWifi")
+	app.tap("Manage AndroidWifi")
+	app.tap("button1")
 	phone.expectService(service, true)
 	// Simulate a missing tunnel while the last request is still "on".
 	phone.must("shell", "am", "start", "-W", "--activity-clear-top", "-n", "com.wireguard.android/.activity.MainActivity")
@@ -77,7 +82,9 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app.tap("Retry now")
 	phone.expectService(service, true)
 	app.tap("Disable automation")
-	app.tap("Add current Wi-Fi")
+	app.tap("Add network")
+	app.find("AndroidWifi")
+	app.tap("button1")
 	app.find("AndroidWifi")
 	phone.expectService(service, true)
 	app.tap("Enable automation")
@@ -90,7 +97,7 @@ type homeApp struct{ *androidDevice }
 func installHome(d *androidDevice) homeApp {
 	d.must("install", "../app/build/outputs/apk/debug/app-debug.apk")
 	app := homeApp{d}
-	app.open()
+	app.launchSetup()
 	return app
 }
 
@@ -99,17 +106,40 @@ func (app homeApp) open() {
 	app.find("WG Home")
 }
 
+func (app homeApp) launchSetup() {
+	app.must("shell", "am", "start", "-W", "-n", "io.github.jkager.wghome/.MainActivity")
+	app.find("Setup checklist")
+}
+
 func (app homeApp) configure(tunnel string) {
-	app.tap("tunnel")
-	app.must("shell", "input", "text", tunnel)
-	app.must("shell", "input", "keyevent", "KEYCODE_ENTER")
-	app.tap("Add current Wi-Fi")
+	app.find("WireGuard battery usage")
+	app.must("shell", "cmd", "deviceidle", "whitelist", "+com.wireguard.android")
+	app.tap("Tunnel control")
+	app.tap("permission_allow_button")
+	app.tap("Precise location")
 	app.tap("permission_allow_foreground_only_button")
+	app.tap("Tunnel name")
+	app.tap("Exact tunnel name")
+	app.must("shell", "input", "text", tunnel)
+	app.tap("button1")
+	app.find("2 required steps left")
+	app.tap("Remote control")
+	app.tap("button1")
+	app.find("1 required step left")
+	app.tap("back")
+	app.find("Setup checklist · 1 remaining")
+	app.must("shell", "am", "force-stop", "io.github.jkager.wghome")
+	app.launchSetup()
+	app.tap("VPN approval")
+	app.tap("button1")
+	app.tap("Continue to WG Home")
+	app.find("Setup checklist")
+	app.tap("Add network")
 	app.find("AndroidWifi")
+	app.tap("button1")
+	app.find("Manage AndroidWifi")
 	app.tap("Enable automation")
-	// Both Android dialogs have the same button ID. Wait for the app
-	// to reappear instead of assuming exactly two taps were delivered.
-	app.waitForElement("Disable automation", "permission_allow_button")
+	app.find("Disable automation")
 }
 
 func (d *androidDevice) expectScreenOff() {
@@ -134,7 +164,9 @@ func (app homeApp) checkRestore() {
 	if !strings.Contains(app.must("shell", "bmgr", "restore", "1", pkg), "restoreFinished: 0") {
 		app.t.Fatal("restore failed")
 	}
-	app.open()
+	app.launchSetup()
+	app.find("Remote control")
+	app.tap("back")
 	app.find("HomeTest")
 	app.find("AndroidWifi")
 	app.find("Enable automation")

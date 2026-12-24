@@ -1,3 +1,6 @@
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+
 plugins {
     id("com.android.application") version "9.5.3"
 }
@@ -6,13 +9,16 @@ android {
     namespace = "io.github.jkager.wghome"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
+    buildFeatures { buildConfig = true }
 
     defaultConfig {
         applicationId = "io.github.jkager.wghome"
         minSdk = 37
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.2.0"
+        val builtAt = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+        buildConfigField("String", "BUILT_AT", "\"$builtAt\"")
     }
 }
 

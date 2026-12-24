@@ -1,38 +1,25 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="16dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="22dp" android:orientation="vertical" android:focusableInTouchMode="true">
-        <TextView style="@style/Heading" android:text="@string/app_name" android:textSize="28sp"
-            android:layout_marginTop="0dp" android:drawableStart="@drawable/home"
-            android:gravity="center_vertical" android:drawablePadding="10dp"/>
-        <TextView android:id="@+id/status" style="@style/Body"
-            android:accessibilityLiveRegion="polite" android:textColor="@color/accent"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <Button style="@style/Action" android:id="@+id/history" android:text="@string/log_title"/>
-            <Button style="@style/Action" android:id="@+id/retry" android:text="@string/retry"/>
-        </LinearLayout>
-        <Button android:id="@+id/toggle" android:layout_width="match_parent"
-            android:layout_height="58dp" android:layout_marginTop="10dp" android:textAllCaps="false"
-            android:backgroundTint="@color/accent" android:textColor="@color/on_accent"/>
-        <TextView style="@style/Heading" android:text="@string/tunnel"/>
-        <EditText android:id="@+id/tunnel" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/hint"
-            android:importantForAutofill="no" android:inputType="textVisiblePassword|textNoSuggestions"
-            android:singleLine="true" android:imeOptions="actionDone"/>
-        <TextView style="@style/Heading" android:text="@string/home"/>
-        <TextView style="@style/Body" android:text="@string/description"/>
-        <LinearLayout android:id="@+id/networks" android:orientation="vertical"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <Button style="@style/Action" android:id="@+id/current" android:text="@string/add_current"/>
-            <Button style="@style/Action" android:id="@+id/manual" android:text="@string/add_name"/>
-        </LinearLayout>
-        <TextView style="@style/Heading" android:text="@string/setup"/>
-        <TextView style="@style/Body" android:text="@string/steps"/>
-        <TextView style="@style/Body" android:text="@string/privacy"/>
-        <TextView style="@style/Body" android:id="@+id/boot" android:text="@string/boot"/>
-        <Button style="@style/Action" android:id="@+id/permissions" android:text="@string/app_settings"/>
+        android:minHeight="68dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageButton style="@style/Icon" android:id="@+id/back" android:src="@drawable/back"
+            android:contentDescription="@string/back"/>
+        <TextView android:id="@+id/title" style="@style/Heading" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_marginTop="0dp" android:textSize="22sp"
+            android:text="@string/app_name"/>
+        <ImageButton android:id="@+id/history" style="@style/Icon"
+            android:src="@drawable/history" android:contentDescription="@string/log_title"/>
+        <FrameLayout android:id="@+id/checklist" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <ImageButton android:id="@+id/setup" style="@style/Icon" android:src="@drawable/checklist"
+                android:contentDescription="@string/setup"/>
+            <TextView android:id="@+id/badge" android:layout_width="20dp" android:layout_height="20dp"
+                android:layout_gravity="end|top" android:gravity="center" android:textSize="12sp"
+                android:importantForAccessibility="no" android:textColor="#FFFFFF" android:background="@drawable/badge"/>
+        </FrameLayout>
     </LinearLayout>
-</ScrollView>
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:id="@+id/body" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:paddingBottom="24dp" android:orientation="vertical"/>
+    </ScrollView>
+</LinearLayout>

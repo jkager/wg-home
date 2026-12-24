@@ -12,12 +12,13 @@
     <queries><package android:name="com.wireguard.android" /></queries>
     <application android:allowBackup="true" android:dataExtractionRules="@xml/extraction" android:label="@string/app_name"
         android:icon="@drawable/home" android:theme="@style/AppTheme" android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+        <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".SetupActivity" android:exported="false"/>
         <activity android:name=".LogActivity" android:exported="false" />
         <receiver android:name=".CleanupReceiver" android:exported="false" />
         <service android:name=".Monitor" android:exported="false" android:foregroundServiceType="location" />

@@ -136,3 +136,14 @@ For an in-place update test, set WG_OLD_APK and WG_NEW_APK to absolute
 paths of two APKs signed with the same key. Set WG_APK to the verified
 WireGuard APK and put the Android tools on PATH. From e2e run
 `go test -tags emulator -count=1 -v -run '^TestUpgrade$' .`.
+
+## v0.2.0 verification
+
+The switching test exercises the checklist, both manual confirmations,
+the badge and incomplete setup after relaunch. It grants the WireGuard
+power exemption on the disposable emulator and idles WireGuard before
+switching. The restore check expects a fresh checklist. The upgrade test
+uses v0.1.0 as WG_OLD_APK and v0.2.0 as WG_NEW_APK. It leaves automation
+on and verifies switching after updating with foreground-only location
+and with background location. The latter must restart the service before
+WG Home opens.

@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:paddingHorizontal="16dp" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="vertical">
+        <CheckBox android:id="@+id/record" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/record"/>
+        <Button android:id="@+id/keep" style="@style/Action"/>
+        <TextView style="@style/Body" android:text="@string/local_only"/>
+</LinearLayout>

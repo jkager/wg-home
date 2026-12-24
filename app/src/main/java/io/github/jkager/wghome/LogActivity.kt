@@ -23,34 +23,14 @@ class LogActivity : Activity() {
         setContentView(R.layout.history)
         applyInsets()
         requireViewById<View>(R.id.back).setOnClickListener { finish() }
-        requireViewById<CheckBox>(R.id.record).apply {
-            isChecked = recording
-            setOnCheckedChangeListener { _, checked ->
-                portable.edit().putBoolean(RECORD, checked).apply()
+        requireViewById<View>(R.id.log_settings).setOnClickListener { logSettings() }
+        requireViewById<View>(R.id.more).setOnClickListener { anchor ->
+            PopupMenu(this, anchor).apply {
+                menu.add(R.string.export_log).setOnMenuItemClickListener { exportDialog(); true }
+                menu.add(R.string.clear_log).setOnMenuItemClickListener { clearDialog(); true }
+                show()
             }
         }
-        requireViewById<Button>(R.id.clear).setOnClickListener {
-            AlertDialog.Builder(this).setMessage(R.string.clear_question)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.clear) { _, _ ->
-                    offset = 0
-                    LogBook.update(this, clear = true)
-                }.show()
-        }
-        requireViewById<Button>(R.id.export).setOnClickListener {
-            AlertDialog.Builder(this).setMessage(R.string.export_hint)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.copy_text) { _, _ -> copyDiagnostics() }
-                .setPositiveButton(R.string.save_file) { _, _ ->
-                    val save = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TITLE, "wg-home-diagnostics.txt")
-                    }
-                    startActivityForResult(save, EXPORT)
-                }.show()
-        }
-        requireViewById<Button>(R.id.keep).setOnClickListener { editRetention() }
         requireViewById<Button>(R.id.older).setOnClickListener { offset += PAGE; refresh() }
         requireViewById<Button>(R.id.newer).setOnClickListener { offset -= PAGE; refresh() }
     }
@@ -67,9 +47,6 @@ class LogActivity : Activity() {
     }
 
     private fun refresh() {
-        val minutes = retention / 60000
-        requireViewById<Button>(R.id.keep).text = if (minutes == 0L) getString(R.string.forever)
-            else getString(R.string.keep, minutes / 1440, minutes / 60 % 24, minutes % 60)
         val page = offset
         LogBook.read(this, page, PAGE + 1) { entries ->
             if (isDestroyed || page != offset) return@read
@@ -94,6 +71,48 @@ class LogActivity : Activity() {
         }
     }
 
+    private fun clearDialog() {
+        AlertDialog.Builder(this).setMessage(R.string.clear_question)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.clear) { _, _ ->
+                offset = 0
+                LogBook.update(this, clear = true)
+            }.show()
+    }
+
+    private fun exportDialog() {
+        AlertDialog.Builder(this).setMessage(R.string.export_hint)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.copy_text) { _, _ -> copyDiagnostics() }
+            .setPositiveButton(R.string.save_file) { _, _ ->
+                val save = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TITLE, "wg-home-diagnostics.txt")
+                }
+                startActivityForResult(save, EXPORT)
+            }.show()
+    }
+
+    private fun logSettings() {
+        val form = layoutInflater.inflate(R.layout.log_settings, null)
+        val dialog = AlertDialog.Builder(this).setTitle(R.string.log_settings)
+            .setView(form).setPositiveButton(android.R.string.ok, null).show()
+        form.requireViewById<CheckBox>(R.id.record).apply {
+            isChecked = recording
+            setOnCheckedChangeListener { _, checked ->
+                portable.edit().putBoolean(RECORD, checked).apply()
+            }
+        }
+        val minutes = retention / 60000
+        form.requireViewById<Button>(R.id.keep).text = if (minutes == 0L) getString(R.string.forever)
+            else getString(R.string.keep, minutes / 1440, minutes / 60 % 24, minutes % 60)
+        form.requireViewById<Button>(R.id.keep).setOnClickListener {
+            dialog.dismiss()
+            editRetention()
+        }
+    }
+
     private fun editRetention() {
         val form = layoutInflater.inflate(R.layout.duration, null)
         val total = retention / 60000
@@ -104,14 +123,19 @@ class LogActivity : Activity() {
         val days = field(R.id.days, total / 1440)
         val hours = field(R.id.hours, total / 60 % 24)
         val minutes = field(R.id.minutes, total % 60)
+        val unlimited = form.requireViewById<CheckBox>(R.id.unlimited)
+        unlimited.setOnCheckedChangeListener { _, checked ->
+            listOf(days, hours, minutes).forEach { it.isEnabled = !checked }
+        }
+        unlimited.isChecked = total == 0L
         val dialog = AlertDialog.Builder(this).setTitle(R.string.retention)
             .setMessage(R.string.retention_hint).setView(form)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.save, null).show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val value = duration(days.text.toString().toLongOrNull() ?: -1,
+            val value = if (unlimited.isChecked) 0L else duration(days.text.toString().toLongOrNull() ?: -1,
                 hours.text.toString().toIntOrNull() ?: -1, minutes.text.toString().toIntOrNull() ?: -1)
-            if (value == null) {
+            if (value == null || value == 0L && !unlimited.isChecked) {
                 Toast.makeText(this, R.string.invalid_duration, Toast.LENGTH_LONG).show()
             } else {
                 portable.edit().putLong(RETENTION, value).apply()

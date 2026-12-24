@@ -4,22 +4,17 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal">
         <ImageButton android:id="@+id/back" android:layout_width="48dp" android:layout_height="48dp"
-            android:src="?android:attr/homeAsUpIndicator" android:background="?android:attr/selectableItemBackground"
+            android:src="@drawable/back" android:background="?android:attr/selectableItemBackground"
             android:contentDescription="@string/back"/>
         <TextView style="@style/Heading" android:layout_marginTop="0dp" android:text="@string/log_title"
             android:textSize="22sp" android:layout_width="0dp" android:layout_weight="1"/>
-        <Button android:id="@+id/clear" style="@style/Action" android:text="@string/clear_log"/>
-    </LinearLayout>
-    <TextView style="@style/Body" android:text="@string/local_only"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center_vertical" android:orientation="horizontal">
-        <CheckBox android:id="@+id/record" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/record"/>
-        <Button android:id="@+id/keep" style="@style/Action"/>
+        <ImageButton style="@style/Icon" android:id="@+id/log_settings" android:src="@drawable/sliders"
+            android:contentDescription="@string/log_settings"/>
+        <ImageButton style="@style/Icon" android:id="@+id/more" android:src="@drawable/more"
+            android:contentDescription="@string/more"/>
     </LinearLayout>
     <TextView android:id="@+id/empty" style="@style/Body" android:gravity="center"
         android:layout_width="match_parent" android:text="@string/log_empty"/>
-    <Button android:id="@+id/export" style="@style/Action" android:text="@string/export_log"/>
     <ListView android:id="@+id/events" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:dividerHeight="1dp"/>
     <LinearLayout android:id="@+id/pages" android:layout_width="match_parent" android:layout_height="wrap_content"
