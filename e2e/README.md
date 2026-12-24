@@ -117,3 +117,22 @@ the same `prepareHome` setup as the automated test. It opens a visible
 window, waits for you at WG Home and keeps the local endpoint alive
 until the emulator closes. The controlled Android permission prompts
 belong to the interactive user after handoff. No saved AVD is required.
+
+## v0.1.0 verification
+
+The switching test puts Android to sleep before disconnecting Wi-Fi. It
+explicitly reconnects the emulator to AndroidWifi because switching the
+radio on alone does not reliably trigger scanning with the screen off.
+It checks both VPN and HTTP state before waking Android. This exercises
+screen-off operation, without simulating a PIN lock or forcing deep Doze.
+
+It checks the history, copy action, manual clearing and recovery from a
+manually stopped tunnel with **Retry now**. Android’s local backup
+transport backs up the app before the test clears its data and restores
+it. Only the settings should return. A separate disposable emulator tests
+both themes, unlimited retention and expiry after a minute.
+
+For an in-place update test, set WG_OLD_APK and WG_NEW_APK to absolute
+paths of two APKs signed with the same key. Set WG_APK to the verified
+WireGuard APK and put the Android tools on PATH. From e2e run
+`go test -tags emulator -count=1 -v -run '^TestUpgrade$' .`.

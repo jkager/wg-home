@@ -2,7 +2,11 @@
 
 package e2e
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func prepareHome(t *testing.T, visible bool) (homeApp, endpoint) {
 	service := startEndpoint(t)
@@ -30,19 +34,55 @@ func TestWireGuardConnectivity(t *testing.T) {
 	phone := app.androidDevice
 	app.configure("HomeTest")
 	phone.must("shell", "input", "keyevent", "KEYCODE_HOME")
+	phone.must("shell", "input", "keyevent", "KEYCODE_SLEEP")
+	phone.expectScreenOff()
 	phone.setWiFi(false)
 	phone.expectService(service, true)
-	phone.setWiFi(true)
+	phone.must("shell", "svc", "wifi", "enable")
+	phone.wait("Wi-Fi enabled", 20*time.Second, func() bool { return strings.Contains(phone.must("shell", "cmd", "wifi", "status"), "Wifi is enabled") })
+	phone.must("shell", "cmd", "wifi", "connect-network", "AndroidWifi", "open")
+	phone.expectWiFi(true)
 	phone.expectService(service, false)
+	phone.expectScreenOff()
+	phone.must("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+	phone.must("shell", "wm", "dismiss-keyguard")
 
 	// An edit takes effect immediately. Disabling must leave the active tunnel alone.
 	app.open()
+	app.tap("Activity log")
+	app.find("Clear log")
+	dump := phone.must("exec-out", "uiautomator", "dump", "/dev/tty")
+	if !strings.Contains(dump, "Requested HomeTest on") {
+		phone.must("shell", "input", "swipe", "380", "1050", "380", "550", "350")
+		dump += phone.must("exec-out", "uiautomator", "dump", "/dev/tty")
+	}
+	for _, expected := range []string{"Requested HomeTest on", "Requested HomeTest off", "AndroidWifi"} {
+		if !strings.Contains(dump, expected) {
+			t.Fatalf("missing log detail %s", expected)
+		}
+	}
+	app.tap("Export diagnostics")
+	app.tap("button3")
+	app.tap("Clear log")
+	app.tap("button1")
+	app.find("No activity yet")
+	phone.must("shell", "input", "keyevent", "KEYCODE_BACK")
 	app.tap("Remove AndroidWifi")
+	phone.expectService(service, true)
+	// Simulate a missing tunnel while the last request is still "on".
+	phone.must("shell", "am", "start", "-W", "--activity-clear-top", "-n", "com.wireguard.android/.activity.MainActivity")
+	wireGuardApp{phone}.disable()
+	phone.expectService(service, false)
+	app.open()
+	app.tap("Retry now")
 	phone.expectService(service, true)
 	app.tap("Disable automation")
 	app.tap("Add current Wi-Fi")
 	app.find("AndroidWifi")
 	phone.expectService(service, true)
+	app.tap("Enable automation")
+	app.find("Disable automation")
+	app.checkRestore()
 }
 
 type homeApp struct{ *androidDevice }
@@ -70,4 +110,34 @@ func (app homeApp) configure(tunnel string) {
 	// Both Android dialogs have the same button ID. Wait for the app
 	// to reappear instead of assuming exactly two taps were delivered.
 	app.waitForElement("Disable automation", "permission_allow_button")
+}
+
+func (d *androidDevice) expectScreenOff() {
+	d.wait("screen off", 10*time.Second, func() bool {
+		return strings.Contains(d.must("shell", "dumpsys", "power"), "mWakefulness=Asleep")
+	})
+}
+
+// Android's local test transport simulates a device transfer without a Google account.
+func (app homeApp) checkRestore() {
+	const pkg = "io.github.jkager.wghome"
+	app.must("shell", "settings", "put", "secure", "backup_local_transport_parameters", "is_device_transfer=true")
+	app.must("shell", "bmgr", "enable", "true")
+	if !strings.Contains(app.must("shell", "bmgr", "list", "transports"), "* com.android.localtransport/.LocalTransport") {
+		app.t.Fatal("expected local backup transport")
+	}
+	app.must("shell", "input", "keyevent", "KEYCODE_HOME")
+	if !strings.Contains(app.must("shell", "bmgr", "backupnow", pkg), pkg+" with result: Success") {
+		app.t.Fatal("backup failed")
+	}
+	app.must("shell", "pm", "clear", pkg)
+	if !strings.Contains(app.must("shell", "bmgr", "restore", "1", pkg), "restoreFinished: 0") {
+		app.t.Fatal("restore failed")
+	}
+	app.open()
+	app.find("HomeTest")
+	app.find("AndroidWifi")
+	app.find("Enable automation")
+	app.tap("Activity log")
+	app.find("No activity yet")
 }

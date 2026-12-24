@@ -20,7 +20,7 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
     private lateinit var toggle: Button
     private val wifi by lazy {
         WifiObserver(this) {
-            current = it
+            current = it?.ssid
             if (addWhenReady) {
                 addWhenReady = false
                 addCurrent()
@@ -33,10 +33,15 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         setContentView(R.layout.main)
-        requireViewById<View>(android.R.id.content).setOnApplyWindowInsetsListener { view, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+        applyInsets()
+        requireViewById<Button>(R.id.history).setOnClickListener {
+            startActivity(Intent(this, LogActivity::class.java))
+        }
+        requireViewById<Button>(R.id.retry).setOnClickListener {
+            if (settings().enabled) {
+                record("Manual retry")
+                startForegroundService(Intent(this, Monitor::class.java))
+            }
         }
         tunnel = requireViewById(R.id.tunnel)
         tunnel.setText(settings().tunnel)
@@ -75,6 +80,7 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
     private fun showStatus() {
         val active = settings().enabled
         toggle.setText(if (active) R.string.disable else R.string.enable)
+        requireViewById<View>(R.id.retry).visibility = if (active) View.VISIBLE else View.GONE
         tunnel.isEnabled = !active
         requireViewById<TextView>(R.id.status).text = if (active) {
             prefs.getString(STATUS, getString(R.string.checking))
@@ -94,7 +100,8 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
                     permission.ACCESS_FINE_LOCATION, CONTROL), ENABLE)
             }
             else -> {
-                prefs.edit().putString("tunnel", name).putBoolean("enabled", true).remove(STATUS).apply()
+                portable.edit().putString("tunnel", name).apply()
+                prefs.edit().putBoolean("enabled", true).remove(STATUS).apply()
                 startForegroundService(Intent(this, Monitor::class.java))
                 if (!granted(permission.POST_NOTIFICATIONS)) {
                     requestPermissions(arrayOf(permission.POST_NOTIFICATIONS), NOTIFY)
@@ -104,6 +111,7 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
     }
 
     private fun disable() {
+        record("Automation disabled · ${settings().tunnel}")
         prefs.edit().putBoolean("enabled", false).remove(STATUS).apply()
         stopService(Intent(this, Monitor::class.java))
     }
@@ -155,7 +163,9 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
     }
 
     private fun save(names: Set<String>) {
-        prefs.edit().putStringSet("home", names).apply()
+        if (names == settings().home) return
+        portable.edit().putStringSet("home", names).apply()
+        record("Home Wi-Fi list changed")
         showNetworks()
         if (settings().enabled) startForegroundService(Intent(this, Monitor::class.java))
     }
@@ -179,11 +189,22 @@ class MainActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListe
         }
     }
 
-    private fun message(id: Int) = Toast.makeText(this, id, Toast.LENGTH_LONG).show()
+    private fun message(id: Int) {
+        record(getString(id))
+        Toast.makeText(this, id, Toast.LENGTH_LONG).show()
+    }
 
     private companion object {
         const val ADD = 1
         const val ENABLE = 2
         const val NOTIFY = 3
+    }
+}
+
+internal fun Activity.applyInsets() {
+    requireViewById<View>(android.R.id.content).setOnApplyWindowInsetsListener { view, insets ->
+        val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
     }
 }

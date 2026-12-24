@@ -25,5 +25,5 @@ fi
 if [[ ${1:-} == --preview || ${WG_HOME_PREVIEW:-0} == 1 ]]; then
   WG_HOME_PREVIEW=1 go test -tags emulator -timeout 0 -count=1 -v -run '^TestPreview$' .
 else
-  go test -tags emulator -timeout 8m -count=1 -v -run '^TestWireGuardConnectivity$' .
+  go test -tags emulator -timeout 18m -count=1 -v -run '^Test(WireGuardConnectivity|History)$' .
 fi
