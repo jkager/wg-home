@@ -62,6 +62,8 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/wg-home"
           mv "$RUNNER_TEMP/cmdline-tools" "$tools"
           echo "$tools/bin" >> "$GITHUB_PATH"
+          df -h /tmp
           "$tools/bin/sdkmanager" emulator 'system-images;android-37.0;default;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
       - name: Exercise the official WireGuard app
         run: ./e2e/run-android.sh

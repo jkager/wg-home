@@ -19,9 +19,8 @@ WireGuard keeps the VPN keys and handles routing. The companion should
 need no internet permission, analytics, or access to tunnel configuration.
 Android may restrict SSID visibility. Test permission loss explicitly.
 
-The first development target is a disposable local WireGuard peer for
-automated tests. Local debug builds and emulator tests will precede
-signed APK releases through GitHub Actions.
+The test infrastructure exercises the official WireGuard app against a
+disposable local peer. Automatic SSID-based switching is still to come.
 
 ## Terms
 
@@ -32,7 +31,7 @@ signed APK releases through GitHub Actions.
 ## Run the endpoint tests
 
 [GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
-runs dependency checks, Go vet and the race-enabled tests on pushes to
+runs the Go and Android suites in separate jobs on pushes to
 `main`, pull requests and manual runs.
 
 On Linux with Go 1.26 or newer, run the following as a regular user.
@@ -55,5 +54,19 @@ and then checks that the server port was released. The negative test
 changes the client's key and expects the connection attempt to time out.
 Keys live in memory only. Go runs cleanup when each test ends.
 
-These automated tests cover the Go-to-Go path. See the [verification log](e2e/README.md)
-for the manual Android 17 test. Automatic SSID-based switching remains untested.
+## Run the Android 17 test
+
+From the repository root on Linux with KVM and Go, run
+
+```sh
+./e2e/run-android.sh
+```
+
+The test creates a fresh Android 17 device on emulator port 5580. It
+imports a disposable peer into WireGuard 1.0.20260315, accepts the VPN
+prompt and checks the private service on Wi-Fi, simulated mobile data
+and Wi-Fi again. It checks that the service is unreachable before and
+after the tunnel. It runs without a phone or home VPN.
+
+See [Android prerequisites and test notes](e2e/README.md) for SDK setup,
+isolation and failure diagnostics.

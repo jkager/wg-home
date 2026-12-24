@@ -1,4 +1,29 @@
-# Endpoint verification log
+# WireGuard tests
+
+## Android prerequisites
+
+Use Linux with writable `/dev/kvm`, free emulator ports 5580 and 5581,
+Go 1.26 or newer, JDK 21, curl and sha256sum. The launcher uses
+`~/Android/JDK` if present, otherwise set `JAVA_HOME`. Set `ANDROID_HOME`
+if the SDK is outside `~/Android/Sdk`. Install command-line tools 24.0
+and these SDK packages after reviewing the Android SDK license.
+
+```sh
+sdkmanager platform-tools emulator 'system-images;android-37.0;default;x86_64'
+```
+
+Run `./e2e/run-android.sh` from the repository root. The launcher checks
+the pinned APK digest before installation. It uses a local copy in
+`~/Android` when available and otherwise downloads from WireGuard.
+The Go test uses the `emulator` build tag and a temporary AVD directory.
+It verifies the emulator name and API before installing the APK.
+Do not run two instances simultaneously.
+
+The test logs the last completed stage and reports the missing UI element,
+transport or expected VPN state on timeout. It uses the stock English UI.
+Do not publish UI dumps or emulator data. The peer configuration is
+removed from Downloads after import. Go cleanup stops the emulator and
+removes its data on normal test success or failure.
 
 ## 2026-12-24 · Local Linux proof of concept
 
@@ -45,4 +70,4 @@ disabling the tunnel, the request timed out again. Clearing WireGuard
 data removed the test peer before shutdown.
 
 This was a manual test of the official client. The overlay and keys
-were discarded. The automated suite still exercises Go peers only.
+were discarded. The automated Android test now reproduces this scenario.

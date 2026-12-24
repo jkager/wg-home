@@ -3,11 +3,13 @@
 package e2e
 
 import (
+	"bytes"
 	"context"
+	"encoding/xml"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -23,19 +25,16 @@ func startEmulator(t *testing.T) androidDevice {
 	dir := t.TempDir()
 	t.Setenv("ANDROID_AVD_HOME", dir)
 	name := fmt.Sprintf("wg-home-%d", os.Getpid())
-	d := androidDevice{t, "emulator-5580"}
+	const port = "5580"
+	d := androidDevice{t, "emulator-" + port}
 	create := exec.Command("avdmanager", "create", "avd", "-n", name, "-k", "system-images;android-37.0;default;x86_64", "-d", "pixel_7")
 	create.Stdin = strings.NewReader("no\n")
 	if out, err := create.CombinedOutput(); err != nil {
 		t.Fatalf("create AVD: %v: %s", err, out)
 	}
-	log, err := os.Create(filepath.Join(dir, "boot.log"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer log.Close()
-	emu := exec.Command("emulator", "-avd", name, "-port", "5580", "-no-window", "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "2048")
-	emu.Stdout, emu.Stderr = log, log
+	emu := exec.Command("emulator", "-avd", name, "-port", port, "-no-window", "-no-audio", "-no-snapshot", "-gpu", "software", "-no-boot-anim", "-accel", "on", "-cores", "2", "-memory", "2048", "-partition-size", "3072")
+	var boot bytes.Buffer
+	emu.Stdout, emu.Stderr = &boot, &boot
 	if err := emu.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -54,13 +53,20 @@ func startEmulator(t *testing.T) androidDevice {
 	d.wait("Android boot", 3*time.Minute, func() bool {
 		select {
 		case err := <-done:
-			t.Fatalf("emulator exited (%v), check KVM and port 5580", err)
+			// Only report startup failures before provisioning the peer.
+			for _, line := range strings.Split(boot.String(), "\n") {
+				if strings.Contains(line, "ERROR") || strings.Contains(line, "FATAL") || strings.Contains(line, "PANIC") || strings.Contains(line, "error while loading") {
+					t.Log(line)
+				}
+			}
+			t.Fatalf("emulator exited (%v), check KVM and port %s", err, port)
 		default:
 		}
 		out, err := d.adb("shell", "getprop", "sys.boot_completed")
 		return err == nil && out == "1"
 	})
-	if !strings.HasPrefix(d.must("emu", "avd", "name"), name+"\r\n") {
+	actual, _, _ := strings.Cut(d.must("emu", "avd", "name"), "\n")
+	if strings.TrimSpace(actual) != name {
 		t.Fatal("port 5580 belongs to another device")
 	}
 	if d.must("shell", "getprop", "ro.build.version.sdk") != "37" {
@@ -125,13 +131,18 @@ func (d androidDevice) expectService(e endpoint, up bool) {
 		state := d.must("shell", "dumpsys", "connectivity")
 		return strings.Contains(state, "VPN CONNECTED extra: VPN:com.wireguard.android") == up
 	})
+	service, err := url.Parse(e.url)
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	probe := fmt.Sprintf(`printf 'GET %s HTTP/1.0\r\nHost: %s\r\n\r\n' | nc -w 3 -W 3 %s %s`, service.Path, service.Hostname(), service.Hostname(), service.Port())
 	d.wait(fmt.Sprintf("service reachable=%t", up), 30*time.Second, func() bool {
-		out, err := d.adb("shell", `printf 'GET /health HTTP/1.0\r\nHost: 10.77.0.1\r\n\r\n' | nc -w 3 -W 3 10.77.0.1 8080`)
-		if err != nil && out == "nc: Timeout" {
+		out, err := d.adb("shell", probe)
+		if err != nil && (out == "nc: Timeout" || out == "nc: connect: Connection refused") {
 			return !up
 		}
 		if err != nil {
-			d.t.Fatalf("HTTP probe failed: %v", err)
+			d.t.Fatalf("Android HTTP probe failed (expected reachable=%t): %v", up, err)
 		}
 		_, body, _ := strings.Cut(out, "\r\n\r\n")
 		if !strings.HasPrefix(out, "HTTP/1.0 200 ") || body != e.challenge {
@@ -143,4 +154,46 @@ func (d androidDevice) expectService(e endpoint, up bool) {
 		return true
 	})
 	d.t.Logf("Verified VPN and service reachable=%t", up)
+}
+
+type node struct {
+	ID       string `xml:"resource-id,attr"`
+	Text     string `xml:"text,attr"`
+	Bounds   string `xml:"bounds,attr"`
+	Children []node `xml:"node"`
+}
+
+func (n node) find(selector string) string {
+	if n.Text == selector || strings.HasSuffix(n.ID, "/"+selector) {
+		return n.Bounds
+	}
+	for _, child := range n.Children {
+		if b := child.find(selector); b != "" {
+			return b
+		}
+	}
+	return ""
+}
+
+func (d androidDevice) find(selector string) string {
+	d.t.Helper()
+	var bounds string
+	d.wait("UI element "+selector, 35*time.Second, func() bool {
+		dump, err := d.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+		var root node
+		if err != nil || xml.Unmarshal([]byte(dump), &root) != nil {
+			return false
+		}
+		bounds = root.find(selector)
+		return bounds != ""
+	})
+	return bounds
+}
+
+func (d androidDevice) tap(selector string) {
+	var l, t, r, b int
+	if _, err := fmt.Sscanf(d.find(selector), "[%d,%d][%d,%d]", &l, &t, &r, &b); err != nil {
+		d.t.Fatal(err)
+	}
+	d.must("shell", "input", "tap", fmt.Sprint((l+r)/2), fmt.Sprint((t+b)/2))
 }
