@@ -33,6 +33,13 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app, service := prepareHome(t, false)
 	phone := app.androidDevice
 	app.configure("HomeTest")
+	phone.expectService(service, false)
+	// A running monitor treats unreadable Wi-Fi as away, even on home Wi-Fi.
+	phone.must("shell", "cmd", "location", "set-location-enabled", "false")
+	phone.expectService(service, true)
+	app.find("Location off · Wi-Fi name unavailable")
+	phone.must("shell", "cmd", "location", "set-location-enabled", "true")
+	phone.expectService(service, false)
 	app.tap("Setup checklist")
 	app.find("VPN approval")
 	details := phone.must("exec-out", "uiautomator", "dump", "/dev/tty")
