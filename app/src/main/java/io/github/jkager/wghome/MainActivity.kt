@@ -4,8 +4,6 @@ import android.Manifest.permission
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.SharedPreferences
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.widget.*
@@ -51,12 +49,14 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
 
     override fun onResume() {
         super.onResume()
+        DefaultNetwork.listeners.add(::render)
         prefs.registerOnSharedPreferenceChangeListener(this)
         if (granted(permission.ACCESS_FINE_LOCATION)) wifi.start()
         render()
     }
 
     override fun onPause() {
+        DefaultNetwork.listeners.remove(::render)
         wifi.stop()
         current = null
         prefs.unregisterOnSharedPreferenceChangeListener(this)
@@ -119,9 +119,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
 
     private fun status(config: Settings) {
         val home = current in config.home
-        val cm = getSystemService(ConnectivityManager::class.java)!!
-        val network = cm.getNetworkCapabilities(cm.defaultNetwork)
-        val visible = network?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        val visible = DefaultNetwork.vpn
         val time = prefs.getLong("requestedAt", 0)
         val paused = config.enabled && !canMonitor()
         val warning = config.enabled && !home && visible == false && prefs.getBoolean("checkUp", false)
@@ -130,7 +128,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
         panel.label(when {
             home -> "Home Wi-Fi"
             current != null -> "Other Wi-Fi · $current"
-            network?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "Mobile data"
+            DefaultNetwork.cellular -> "Mobile data"
             else -> "No readable Wi-Fi"
         }, 14, if (warning) R.color.amber else R.color.accent, true)
         panel.label(when {

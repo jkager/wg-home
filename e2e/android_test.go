@@ -94,6 +94,18 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app.open()
 	app.tap("Retry now")
 	phone.expectService(service, true)
+	// Keep Home visible beyond the five-second check. Only the VPN changes.
+	time.Sleep(6 * time.Second)
+	app.find("Android reports a VPN connection.")
+	phone.must("shell", "am", "force-stop", "com.wireguard.android")
+	phone.expectService(service, false)
+	app.find("No VPN detected")
+
+	// Android requires an explicit launch after force-stop.
+	phone.must("shell", "am", "start", "-W", "-n", "com.wireguard.android/.activity.MainActivity")
+	app.open()
+	app.tap("Retry now")
+	phone.expectService(service, true)
 	app.tap("Disable automation")
 	app.tap("Add network")
 	app.find("AndroidWifi")
