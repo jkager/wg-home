@@ -84,6 +84,10 @@ to test the tunnel. Close the emulator to discard the test device.
 [GitHub Actions](https://github.com/jkager/wg-home/actions/workflows/endpoint.yml)
 runs the checks. A separate job signs and publishes tagged releases.
 
+## Development
+
+WG Home was coded entirely with OpenAI Codex and reviewed by Claude.
+
 ## License
 
 [MIT](LICENSE)
