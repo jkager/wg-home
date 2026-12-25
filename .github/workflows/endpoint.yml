@@ -76,7 +76,12 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
-          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions app/build/outputs/apk/release/app-release-unsigned.apk > permissions.txt
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          "$aapt2" dump badging "$apk" > badging.txt
+          grep -Fx "minSdkVersion:'33'" badging.txt
+          grep -Fx "targetSdkVersion:'37'" badging.txt
+          "$aapt2" dump permissions "$apk" > permissions.txt
           if grep -Fq android.permission.INTERNET permissions.txt; then
             echo "Unexpected internet permission"
             exit 1

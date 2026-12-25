@@ -3,9 +3,11 @@
 WG Home asks WireGuard to turn one tunnel **off on your home Wi-Fi** and
 **on everywhere else**, including on mobile data.
 
+Requires Android 13 or newer and the official [WireGuard app](https://www.wireguard.com/install/).
+Tested with Android 17 and WireGuard 1.0.20260315.
+
 [Download the signed APK](https://github.com/jkager/wg-home/releases/latest).
-Requires Android 17 (API 37) and [WireGuard](https://www.wireguard.com/install/)
-1.0.20260315. Install updates over the existing app to keep your settings.
+Install updates over the existing app to keep your settings.
 
 ## Setup
 
