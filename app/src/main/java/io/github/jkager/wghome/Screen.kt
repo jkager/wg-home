@@ -149,7 +149,7 @@ abstract class Screen : Activity() {
 
     protected fun disable() {
         record("Automation disabled · ${settings().tunnel}")
-        prefs.edit().putBoolean("enabled", false).remove(STATUS).apply()
+        prefs.edit().putBoolean("enabled", false).apply()
         stopService(Intent(this, Monitor::class.java))
     }
 }

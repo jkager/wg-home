@@ -46,6 +46,18 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app.tap("button1")
 	app.find("Setup complete")
 	app.tap("Continue to WG Home")
+	phone.expectService(service, false)
+	// A running monitor treats unreadable Wi-Fi as away, even on home Wi-Fi.
+	phone.must("shell", "cmd", "location", "set-location-enabled", "false")
+	phone.expectService(service, true)
+	app.find("Location off · Wi-Fi name unavailable")
+	app.wait("active monitoring with Location off", 15*time.Second, func() bool {
+		ui, err := phone.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+		return err == nil && strings.Contains(ui, "Requested HomeTest on") && !strings.Contains(ui, "Monitoring paused")
+	})
+	phone.must("shell", "cmd", "location", "set-location-enabled", "true")
+	phone.expectService(service, false)
+	app.find("Connected")
 	phone.must("shell", "input", "keyevent", "KEYCODE_HOME")
 	phone.must("shell", "am", "kill", "com.wireguard.android")
 	phone.must("shell", "am", "make-uid-idle", "com.wireguard.android")
