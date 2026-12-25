@@ -13,10 +13,10 @@ android {
 
     defaultConfig {
         applicationId = "io.github.jkager.wghome"
-        minSdk = 37
+        minSdk = 33
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.2.2"
+        versionCode = 6
+        versionName = "0.2.3"
         val builtAt = Instant.now().truncatedTo(ChronoUnit.SECONDS)
         buildConfigField("String", "BUILT_AT", "\"$builtAt\"")
     }
