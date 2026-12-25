@@ -51,6 +51,9 @@ Allow notifications for status and restart reminders. When upgrading from
 v0.1.0, complete the two new confirmations. An already enabled monitor
 continues to use the saved tunnel while confirmation is pending.
 
+If you turn Location off while monitoring, WG Home treats Wi-Fi as unreadable
+and requests the tunnel on. Starting a stopped monitor requires Location.
+
 The status line reports the request. WireGuard does not send an
 acknowledgment. If nothing happens, check the exact name, remote control
 setting, permissions and the tunnel in WireGuard. The app does not poll
