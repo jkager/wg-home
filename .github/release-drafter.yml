@@ -9,6 +9,6 @@ template: |
 
   ## Installation
 
-  Download `wg-home.apk` and follow the [setup instructions](https://github.com/jkager/wg-home#setup).
+  Download the signed `.apk` file and follow the [setup instructions](https://github.com/jkager/wg-home#setup).
   Requires Android 13 or newer and the official WireGuard app.
   Tested with Android 17 and WireGuard 1.0.20260315.
