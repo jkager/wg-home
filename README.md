@@ -1,5 +1,7 @@
 # WG Home · Automatic WireGuard switching on Android
 
+<img align="right" width="240" src="docs/home.png" alt="WG Home on Android with automatic switching enabled and the HomeTest tunnel requested off on home Wi-Fi">
+
 WG Home asks WireGuard to **disconnect when you join your home Wi-Fi**
 and **connect automatically when you leave**. That way you can reach your
 home services directly at home and through the VPN on mobile data or other
