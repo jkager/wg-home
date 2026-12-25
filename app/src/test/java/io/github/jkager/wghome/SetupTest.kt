@@ -16,8 +16,8 @@ class SetupTest {
     }
 
     @Test fun buildHasVersionAndUtcTimestamp() {
-        assertEquals("0.2.0", BuildConfig.VERSION_NAME)
-        assertEquals(3, BuildConfig.VERSION_CODE)
+        assertEquals("0.2.1", BuildConfig.VERSION_NAME)
+        assertEquals(4, BuildConfig.VERSION_CODE)
         assertTrue(java.time.Instant.parse(BuildConfig.BUILT_AT).epochSecond > 0)
     }
 }
