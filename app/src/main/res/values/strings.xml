@@ -5,6 +5,7 @@
     <string name="at_home">Home Wi-Fi · Requested %1$s off</string>
     <string name="away">Other Wi-Fi · Requested %1$s on</string>
     <string name="no_wifi">No readable Wi-Fi · Requested %1$s on</string>
+    <string name="location_off">Location off · Requested %1$s on</string>
     <string name="no_control">Allow WireGuard tunnel control in app permissions.</string>
     <string name="resume">Open WG Home to resume automation.</string>
     <string name="enable">Enable automation</string>

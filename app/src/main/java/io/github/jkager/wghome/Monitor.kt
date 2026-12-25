@@ -11,7 +11,6 @@ import android.os.Looper
 
 const val CONTROL = "com.wireguard.android.permission.CONTROL_TUNNELS"
 const val WG = "com.wireguard.android"
-const val STATUS = "status"
 private const val CHANNEL = "monitor"
 
 fun Context.granted(name: String) = checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
@@ -66,8 +65,15 @@ fun Context.resumeMonitoring(): Boolean {
 
 class Monitor : Service() {
     companion object {
-        var running = false
-            private set
+        // Only a live service can report status. All transitions happen on the main thread.
+        val listeners = mutableSetOf<() -> Unit>()
+        val running get() = status != null
+        var status: String? = null
+            private set(value) {
+                if (field == value) return
+                field = value
+                listeners.forEach { it() }
+            }
     }
 
     private val wifi by lazy { WifiObserver(this, ::evaluate) }
@@ -103,7 +109,7 @@ class Monitor : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        running = true
+        status = getString(R.string.checking)
         getSystemService(NotificationManager::class.java)!!.cancel(2)
         if (last == null) record("Monitoring started · ${settings().tunnel}")
         last = null
@@ -113,7 +119,8 @@ class Monitor : Service() {
 
     private fun evaluate(network: Wifi?) {
         val config = settings()
-        val ssid = network?.ssid
+        val location = locationOn()
+        val ssid = network?.ssid.takeIf { location }
         val request = config.request(ssid) ?: return
         val target = config.tunnel to request
         val text = try {
@@ -137,11 +144,12 @@ class Monitor : Service() {
                 }, 5000)
             }
             if (send || seen != network) {
-                val event = observation(network, config.tunnel, request, send)
+                val event = observation(if (location) network else Wifi(null, null), config.tunnel, request, send)
                 record(event, before?.let { "Before · $it" })
                 seen = network
             }
             getString(when {
+                !location -> R.string.location_off
                 request == Request.DOWN -> R.string.at_home
                 ssid == null -> R.string.no_wifi
                 else -> R.string.away
@@ -152,12 +160,13 @@ class Monitor : Service() {
             record("Control denied · ${config.tunnel}", snapshot())
             getString(R.string.no_control)
         }
-        prefs.edit().putString(STATUS, text).apply()
-        if (!promote(text)) stopSelf()
+        if (status != text) {
+            if (promote(text)) status = text else stopSelf()
+        }
     }
 
     override fun onDestroy() {
-        running = false
+        status = null
         checks.removeCallbacksAndMessages(null)
         wifi.stop()
         unregisterReceiver(locationChanged)
