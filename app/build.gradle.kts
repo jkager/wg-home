@@ -15,7 +15,7 @@ android {
         applicationId = "io.github.jkager.wghome"
         minSdk = 33
         targetSdk = 37
-        val releaseVersion = "0.2.3"
+        val releaseVersion = "0.2.4"
         val parts = releaseVersion.split('.').map { it.toInt() }
         require(parts.size == 3 && parts.all { it in 0..999 }) {
             "Expected major.minor.patch with each component in 0..999"
