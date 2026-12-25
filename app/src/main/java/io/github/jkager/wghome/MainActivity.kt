@@ -157,7 +157,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
             setTextColor(getColor(if (warning) R.color.amber else R.color.accent))
             setOnClickListener {
                 record("Manual retry")
-                startForegroundService(Intent(context, Monitor::class.java))
+                startForegroundService(Intent(context, Monitor::class.java).setAction(RETRY))
             }
         }, -2, -2)
     }
