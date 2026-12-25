@@ -51,12 +51,13 @@ func TestWireGuardConnectivity(t *testing.T) {
 	phone.must("shell", "cmd", "location", "set-location-enabled", "false")
 	phone.expectService(service, true)
 	app.find("Location off · Wi-Fi name unavailable")
-	dumpOff := phone.must("exec-out", "uiautomator", "dump", "/dev/tty")
-	if !strings.Contains(dumpOff, "Requested HomeTest on") || strings.Contains(dumpOff, "Monitoring paused") {
-		t.Fatal("expected active monitoring and an on request with Location off")
-	}
+	app.wait("active monitoring with Location off", 15*time.Second, func() bool {
+		ui, err := phone.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+		return err == nil && strings.Contains(ui, "Requested HomeTest on") && !strings.Contains(ui, "Monitoring paused")
+	})
 	phone.must("shell", "cmd", "location", "set-location-enabled", "true")
 	phone.expectService(service, false)
+	app.find("Connected")
 	phone.must("shell", "input", "keyevent", "KEYCODE_HOME")
 	phone.must("shell", "am", "kill", "com.wireguard.android")
 	phone.must("shell", "am", "make-uid-idle", "com.wireguard.android")

@@ -13,12 +13,13 @@ import java.text.DateFormat
 
 class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListener {
     private var checkOnLaunch = false
-    private var current: String? = null
+    private var observed: String? = null
+    private val current get() = if (Monitor.running) Monitor.status?.ssid else observed
     private val wifi by lazy {
         WifiObserver(this) {
-            if (current != it?.ssid) {
-                current = it?.ssid
-                render()
+            if (observed != it?.ssid) {
+                observed = it?.ssid
+                if (!Monitor.running) render()
             }
         }
     }
@@ -59,7 +60,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
 
     override fun onPause() {
         wifi.stop()
-        current = null
+        observed = null
         Monitor.listeners.remove(::render)
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         super.onPause()
@@ -153,7 +154,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
             panel.label("WireGuard stays as you left it.")
             return
         }
-        val text = Monitor.status?.substringAfter(" · ") ?: getString(R.string.checking)
+        val text = Monitor.status?.message?.substringAfter(" · ") ?: getString(R.string.checking)
         val stamp = if (time > 0) " · " + DateFormat.getTimeInstance(DateFormat.SHORT).format(time) else ""
         panel.label(text + stamp)
         if (warning) panel.label("No VPN visible to WG Home. Check WireGuard.", 14, R.color.amber)
@@ -164,6 +165,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
             isAllCaps = false
             setTextColor(getColor(if (warning) R.color.amber else R.color.accent))
             setOnClickListener {
+                if (!canMonitor()) return@setOnClickListener checklist()
                 record("Manual retry")
                 startForegroundService(Intent(context, Monitor::class.java))
             }

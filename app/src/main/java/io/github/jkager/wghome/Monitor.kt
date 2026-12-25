@@ -65,11 +65,13 @@ fun Context.resumeMonitoring(): Boolean {
 }
 
 class Monitor : Service() {
+    data class Status(val message: String, val ssid: String?)
+
     companion object {
         // Only a live service can report status. All transitions happen on the main thread.
         val listeners = mutableSetOf<() -> Unit>()
         val running get() = status != null
-        var status: String? = null
+        var status: Status? = null
             private set(value) {
                 if (field == value) return
                 field = value
@@ -111,7 +113,7 @@ class Monitor : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        status = getString(R.string.checking)
+        status = Status(getString(R.string.checking), null)
         getSystemService(NotificationManager::class.java)!!.cancel(2)
         if (last == null) record("Monitoring started · ${settings().tunnel}")
         last = null
@@ -119,10 +121,11 @@ class Monitor : Service() {
         return START_STICKY
     }
 
-    private fun evaluate(network: Wifi?) {
+    private fun evaluate(observed: Wifi?) {
         val config = settings()
         val location = locationOn()
-        val ssid = network?.ssid.takeIf { location }
+        val network = if (location) observed else observed?.let { Wifi(null, null) }
+        val ssid = network?.ssid
         val request = config.request(ssid) ?: return
         val target = config.tunnel to request
         val text = try {
@@ -146,7 +149,7 @@ class Monitor : Service() {
                 }, 5000)
             }
             if (send || seen != network) {
-                val event = observation(if (location) network else Wifi(null, null), config.tunnel, request, send)
+                val event = observation(network, config.tunnel, request, send)
                 record(event, before?.let { "Before · $it" })
                 seen = network
             }
@@ -162,9 +165,11 @@ class Monitor : Service() {
             record("Control denied · ${config.tunnel}", snapshot())
             getString(R.string.no_control)
         }
-        if (status != text) {
-            if (promote(text)) status = text else stopSelf()
+        if (status?.message != text && !promote(text)) {
+            stopSelf()
+            return
         }
+        status = Status(text, ssid)
     }
 
     override fun onDestroy() {
