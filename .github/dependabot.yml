@@ -1,0 +1,22 @@
+version: 2
+
+multi-ecosystem-groups:
+  weekly:
+    schedule:
+      interval: weekly
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: weekly
+
+  - package-ecosystem: gomod
+    directory: /e2e
+    patterns: ["*"]
+    multi-ecosystem-group: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: weekly
