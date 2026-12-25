@@ -12,6 +12,7 @@ import android.os.Looper
 const val CONTROL = "com.wireguard.android.permission.CONTROL_TUNNELS"
 const val WG = "com.wireguard.android"
 const val STATUS = "status"
+const val RETRY = "io.github.jkager.wghome.RETRY"
 private const val CHANNEL = "monitor"
 
 fun Context.granted(name: String) = checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
@@ -96,7 +97,7 @@ class Monitor : Service() {
         running = true
         getSystemService(NotificationManager::class.java)!!.cancel(2)
         if (last == null) record("Monitoring started · ${settings().tunnel}")
-        last = null
+        if (intent?.action == RETRY) last = null
         wifi.start()
         return START_STICKY
     }

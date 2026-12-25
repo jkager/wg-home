@@ -10,7 +10,7 @@ screens follow the phone’s light or dark theme.
 | --- | --- |
 | Connected Wi-Fi name exactly matches a saved name | Turn the tunnel off |
 | Other Wi-Fi, no Wi-Fi or unreadable name | Turn the tunnel on |
-| Edit the home network list | Recheck the connection |
+| Edit the home network list | Recheck the connection and send only if the target changes |
 
 Names are case-sensitive and spaces matter. An empty list means the
 tunnel is requested on everywhere. A 1.5-second grace period on Wi-Fi
