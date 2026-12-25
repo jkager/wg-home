@@ -24,9 +24,10 @@ That file contains the home SSIDs, tunnel name and logging preferences.
 Automation state, last status and the private SQLite history are excluded.
 
 The activity log records connected Wi-Fi names including non-home networks,
-available BSSIDs, tunnel commands and timestamps. These can reveal location
-and routines. Recording defaults to seven days. Android can delay the
-non-waking cleanup alarm. The app does not upload events. Manually saving
+available BSSIDs, device IP addresses, tunnel commands and timestamps.
+These can reveal location and routines. Recording defaults to seven days.
+Android can delay the non-waking cleanup alarm.
+The app does not upload events. Manually saving
 or copying diagnostics includes real identifiers. Clipboard sensitivity
 hides previews on supported devices but does not prevent pasting.
 Only the official WireGuard package receives the control broadcast.

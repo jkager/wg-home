@@ -20,24 +20,7 @@ class SetupActivity : Screen() {
     private fun refresh() {
         val s = setup()
         body.removeAllViews()
-        val summary = card(R.color.tint)
-        summary.setPadding(18.dp, 16.dp, 18.dp, 16.dp)
-        summary.label(when (s.remaining) {
-            0 -> "Setup complete"
-            1 -> "1 required step left"
-            else -> "${s.remaining} required steps left"
-        }, 19, R.color.primary, true)
-        summary.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 8
-            progress = 8 - s.remaining
-        }, -1, 24.dp)
-        if (s.remaining == 0) {
-            summary.addView(Button(this).apply {
-                setText(R.string.continue_home)
-                isAllCaps = false
-                setOnClickListener { finish() }
-            })
-        } else summary.label("You can return to WG Home at any time.")
+        if (s.remaining > 0 || !prefs.getBoolean(SETUP_ACKNOWLEDGED, false)) showSummary(s)
 
         val automatic = listOf(
             Check(s.installed, "WireGuard", if (s.installed)
@@ -101,6 +84,32 @@ class SetupActivity : Screen() {
             finish()
         }, optional = true)
         body.label(buildInfo, 13).setPadding(12.dp, 20.dp, 12.dp, 8.dp)
+    }
+
+    private fun showSummary(s: Setup) {
+        val summary = card(R.color.tint)
+        summary.setPadding(18.dp, 16.dp, 18.dp, 16.dp)
+        summary.label(when (s.remaining) {
+            0 -> "Setup complete"
+            1 -> "1 required step left"
+            else -> "${s.remaining} required steps left"
+        }, 19, R.color.primary, true)
+        summary.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 8
+            progress = 8 - s.remaining
+        }, -1, 24.dp)
+        if (s.remaining == 0) {
+            summary.addView(Button(this).apply {
+                setText(R.string.continue_home)
+                isAllCaps = false
+                setOnClickListener {
+                    if (setup().remaining == 0) {
+                        prefs.edit().putBoolean(SETUP_ACKNOWLEDGED, true).apply()
+                        finish()
+                    } else refresh()
+                }
+            })
+        } else summary.label("You can return to WG Home at any time.")
     }
 
     private data class Check(val done: Boolean, val title: String, val detail: String, val action: () -> Unit)

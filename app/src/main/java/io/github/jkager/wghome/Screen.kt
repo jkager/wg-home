@@ -15,9 +15,11 @@ import android.widget.*
 
 fun Context.setup(): Setup {
     val installed = packageManager.getLaunchIntentForPackage(WG) != null
-    return Setup(installed, installed && granted(CONTROL), granted(permission.ACCESS_FINE_LOCATION),
+    val current = Setup(installed, installed && granted(CONTROL), granted(permission.ACCESS_FINE_LOCATION),
         locationOn(), installed && unrestricted(), settings().tunnel,
         installed && prefs.getBoolean("remote", false), prefs.getString("approved", "").orEmpty())
+    if (current.remaining > 0) resetSetupAcknowledgment()
+    return current
 }
 
 internal fun Activity.applyInsets() {

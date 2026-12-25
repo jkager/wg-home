@@ -1,11 +1,19 @@
 package io.github.jkager.wghome
 
+import java.net.InetAddress
+
 const val DEFAULT_RETENTION = 7 * 86400000L
 
 // Zero means manual cleanup only. Keep enough headroom for epoch timestamps.
 fun duration(days: Long, hours: Int, minutes: Int): Long? {
     if (days !in 0..Int.MAX_VALUE.toLong() || hours !in 0..23 || minutes !in 0..59) return null
     return ((days * 24 + hours) * 60 + minutes) * 60000
+}
+
+fun ipDetails(addresses: List<InetAddress>): String {
+    val ips = addresses.filterNot { it.isAnyLocalAddress || it.isLoopbackAddress || it.isLinkLocalAddress }
+        .mapNotNull { it.hostAddress }.distinct()
+    return "IP · " + ips.joinToString().ifEmpty { "unavailable" }
 }
 
 data class Wifi(val ssid: String?, val bssid: String?)

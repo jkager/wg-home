@@ -17,8 +17,8 @@ const val RETENTION = "retention"
 val Context.retention get() = portable.getLong(RETENTION, DEFAULT_RETENTION)
 val Context.recording get() = portable.getBoolean(RECORD, true)
 
-fun Context.record(event: String) {
-    if (recording) LogBook.update(this, event)
+fun Context.record(event: String, details: String? = null) {
+    if (recording) LogBook.update(this, event, details)
 }
 
 private class HistoryDb(context: Context) : SQLiteOpenHelper(context, "activity.db", null, 1) {
@@ -36,16 +36,17 @@ object LogBook {
     private var helper: HistoryDb? = null
     var changed: (() -> Unit)? = null
 
-    fun update(context: Context, event: String? = null, clear: Boolean = false,
+    fun update(context: Context, event: String? = null, details: String? = null, clear: Boolean = false,
                finished: (() -> Unit)? = null) {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val keep = app.retention
+        val message = event?.let { "$it\n${details ?: app.networkIPs()}" }
         worker.execute {
             try {
                 val db = database(app)
                 if (clear) db.delete("events", null, null)
-                if (event != null) db.execSQL("INSERT INTO events(at_ms,message) VALUES(?,?)", arrayOf(now, event))
+                if (message != null) db.execSQL("INSERT INTO events(at_ms,message) VALUES(?,?)", arrayOf(now, message))
                 prune(app, db, keep)
             } catch (_: SQLiteException) {
                 // Storage failures must not interrupt tunnel switching.

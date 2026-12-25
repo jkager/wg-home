@@ -4,14 +4,24 @@ import android.Manifest.permission
 import android.app.KeyguardManager
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities.*
 import android.os.Build
 import android.os.PowerManager
 
+fun Context.networkIPs(): String {
+    val cm = getSystemService(ConnectivityManager::class.java)!!
+    return cm.addresses(cm.defaultNetwork)
+}
+
+private fun ConnectivityManager.addresses(network: Network?) =
+    ipDetails(network?.let { getLinkProperties(it) }?.linkAddresses.orEmpty().map { it.address })
+
 // Observations are about this app's default network. They cannot identify a tunnel.
 fun Context.snapshot(): String {
     val cm = getSystemService(ConnectivityManager::class.java)!!
-    val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+    val network = cm.defaultNetwork
+    val caps = cm.getNetworkCapabilities(network)
     val power = getSystemService(PowerManager::class.java)!!
     val lock = getSystemService(KeyguardManager::class.java)!!
     return buildString {
@@ -29,6 +39,7 @@ fun Context.snapshot(): String {
         if (!granted(permission.ACCESS_FINE_LOCATION)) append(" · no precise location")
         if (!granted(CONTROL)) append(" · no control permission")
         if (packageManager.getLaunchIntentForPackage(WG) == null) append(" · WireGuard unavailable")
+        append("\n${cm.addresses(network)}")
     }
 }
 

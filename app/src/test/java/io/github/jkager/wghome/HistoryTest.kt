@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HistoryTest {
+    @Test fun addressDetailsKeepBothFamiliesAndExcludeUnusableAddresses() {
+        val v6 = java.net.InetAddress.getByName("2001:db8::1")
+        val v4 = java.net.InetAddress.getByName("192.0.2.3")
+        val ignored = listOf("127.0.0.1", "fe80::1", "::").map { java.net.InetAddress.getByName(it) }
+        assertEquals("IP · unavailable", ipDetails(ignored))
+        assertEquals("IP · 192.0.2.3, ${v6.hostAddress}", ipDetails(ignored + listOf(v4, v6, v4)))
+    }
+
     @Test fun retentionSupportsCustomDurationsAndNever() {
         assertEquals(7 * 86400000L, DEFAULT_RETENTION)
         assertEquals(0L, duration(0, 0, 0))

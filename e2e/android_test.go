@@ -33,6 +33,19 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app, service := prepareHome(t, false)
 	phone := app.androidDevice
 	app.configure("HomeTest")
+	app.tap("Setup checklist")
+	app.find("VPN approval")
+	details := phone.must("exec-out", "uiautomator", "dump", "/dev/tty")
+	if strings.Contains(details, "Setup complete") || strings.Contains(details, "Continue to WG Home") {
+		t.Fatal("setup summary returned after Continue")
+	}
+	app.tap("VPN approval")
+	app.tap("button1")
+	app.find("1 required step left")
+	app.tap("VPN approval")
+	app.tap("button1")
+	app.find("Setup complete")
+	app.tap("Continue to WG Home")
 	phone.must("shell", "input", "keyevent", "KEYCODE_HOME")
 	phone.must("shell", "am", "kill", "com.wireguard.android")
 	phone.must("shell", "am", "make-uid-idle", "com.wireguard.android")
