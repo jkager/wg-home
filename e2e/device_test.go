@@ -110,7 +110,10 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 	for _, name := range []string{"window_animation_scale", "transition_animation_scale", "animator_duration_scale"} {
 		d.must("shell", "settings", "put", "global", name, "0")
 	}
-	// sys.boot_completed can precede a responsive home screen.
+	// The launcher can appear while system apps are still handling boot broadcasts.
+	started := time.Now()
+	d.must("shell", "am", "wait-for-broadcast-idle")
+	d.t.Logf("Boot broadcasts drained in %s", time.Since(started).Round(time.Millisecond))
 	d.find(homeScreen)
 	return d
 }
