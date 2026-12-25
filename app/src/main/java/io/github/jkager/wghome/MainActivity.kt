@@ -85,7 +85,7 @@ class MainActivity : Screen(), SharedPreferences.OnSharedPreferenceChangeListene
             contentDescription = getString(if (config.enabled) R.string.disable else R.string.enable)
             setOnClickListener {
                 if (config.enabled) disable()
-                else if (remaining > 0) {
+                else if (setup().remaining > 0) {
                     isChecked = false
                     checklist()
                 } else {

@@ -123,8 +123,16 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app.tap("button1")
 	app.find("AndroidWifi")
 	phone.expectService(service, true)
+	// The rendered checklist can go stale before the tap.
+	phone.must("shell", "cmd", "location", "set-location-enabled", "false")
+	app.tap("Enable automation")
+	app.find("Needs attention")
+	phone.must("shell", "cmd", "location", "set-location-enabled", "true")
+	app.tap("back")
 	app.tap("Enable automation")
 	app.find("Disable automation")
+	phone.expectService(service, false)
+	app.checkLocationRevocation()
 	app.checkRestore()
 }
 
@@ -182,6 +190,40 @@ func (d *androidDevice) expectScreenOff() {
 	d.wait("screen off", 10*time.Second, func() bool {
 		return strings.Contains(d.must("shell", "dumpsys", "power"), "mWakefulness=Asleep")
 	})
+}
+
+// A sticky service restart after Android kills the process must tolerate lost permissions.
+func (app homeApp) checkLocationRevocation() {
+	const pkg = "io.github.jkager.wghome"
+	const fine = "android.permission.ACCESS_FINE_LOCATION"
+	const coarse = "android.permission.ACCESS_COARSE_LOCATION"
+	app.must("shell", "input", "keyevent", "KEYCODE_HOME")
+	starts := func() int {
+		events := app.must("logcat", "-b", "events", "-d", "-s", "am_proc_start:I")
+		return strings.Count(events, pkg+",started")
+	}
+	before := starts()
+	app.must("shell", "pm", "revoke", pkg, fine)
+	app.must("shell", "pm", "revoke", pkg, coarse)
+	// Verify Android actually attempted a sticky restart before checking its outcome.
+	app.wait("monitor process restart", 45*time.Second, func() bool { return starts() > before })
+	time.Sleep(5 * time.Second)
+	if strings.Contains(app.must("logcat", "-b", "events", "-d", "-s", "am_crash:I"), pkg) {
+		app.t.Fatal("WG Home crashed after location access was revoked")
+	}
+	monitorRunning := func() bool {
+		return strings.Contains(app.must("shell", "dumpsys", "activity", "services", pkg), "isForeground=true")
+	}
+	if monitorRunning() {
+		app.t.Fatal("monitor still running without location permission")
+	}
+	app.launchSetup()
+	app.find("Precise location")
+	app.must("shell", "pm", "grant", pkg, coarse)
+	app.must("shell", "pm", "grant", pkg, fine)
+	app.tap("back")
+	app.find("Disable automation")
+	app.wait("monitor resumed after restoring location access", 30*time.Second, monitorRunning)
 }
 
 // Android's local test transport simulates a device transfer without a Google account.

@@ -51,7 +51,8 @@ class BootReceiver : BroadcastReceiver() {
 
 // "enabled" is the user's choice. An unavailable permission or a background
 // start restriction must never overwrite it during an upgrade or reboot.
-fun Context.canMonitor() = granted(permission.ACCESS_FINE_LOCATION) && granted(CONTROL) && locationOn()
+private fun Context.monitorPermissions() = granted(permission.ACCESS_FINE_LOCATION) && granted(CONTROL)
+fun Context.canMonitor() = monitorPermissions() && locationOn()
 
 fun Context.resumeMonitoring(): Boolean {
     if (!settings().enabled || !canMonitor()) return false
@@ -88,9 +89,20 @@ class Monitor : Service() {
         registerReceiver(locationChanged, IntentFilter(LocationManager.MODE_CHANGED_ACTION), RECEIVER_NOT_EXPORTED)
     }
 
+    // Android checks foreground eligibility again at promotion, even after a successful start.
+    private fun promote(message: String): Boolean = try {
+        startForeground(1, notification(message))
+        true
+    } catch (_: ForegroundServiceStartNotAllowedException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(1, notification(getString(R.string.checking)))
-        if (!settings().enabled) {
+        // Explicit starts owe Android a foreground promotion even if setup just changed.
+        // A sticky restart can keep watching for Location to return with permissions intact.
+        if (!promote(getString(R.string.checking)) || !settings().enabled || !monitorPermissions()) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -144,7 +156,7 @@ class Monitor : Service() {
             getString(R.string.no_control)
         }
         prefs.edit().putString(STATUS, text).apply()
-        startForeground(1, notification(text))
+        if (!promote(text)) stopSelf()
     }
 
     override fun onDestroy() {
