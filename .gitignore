@@ -5,6 +5,8 @@ local.properties
 *.apk
 *.jks
 *.keystore
+*.p12
+*.pfx
 *.conf
 *.key
 .metrics/
