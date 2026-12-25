@@ -16,8 +16,9 @@ class SetupTest {
     }
 
     @Test fun buildHasVersionAndUtcTimestamp() {
-        assertEquals("0.2.3", BuildConfig.VERSION_NAME)
-        assertEquals(6, BuildConfig.VERSION_CODE)
+        val code = BuildConfig.VERSION_CODE
+        assertTrue(code > 0)
+        assertEquals("${code / 1_000_000}.${code / 1_000 % 1_000}.${code % 1_000}", BuildConfig.VERSION_NAME)
         assertTrue(java.time.Instant.parse(BuildConfig.BUILT_AT).epochSecond > 0)
     }
 }

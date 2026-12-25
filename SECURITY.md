@@ -51,7 +51,9 @@ Before publishing, restrict the GitHub **release** environment to reviewed
 version tags and protect tag creation. Use a backed-up single-key PKCS#12
 keystore with matching store and key passwords. Set environment secrets
 `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Never commit
-the keystore. Increment versionCode and versionName for each update.
+the keystore. For each update, bump only `releaseVersion` in
+`app/build.gradle.kts`. Use `major.minor.patch` with each number between
+0 and 999. Gradle uses it as versionName and derives versionCode.
 
 A pushed tag matching v plus versionName runs the tests and builds.
 The signing job runs separately on a fresh runner without checking out
