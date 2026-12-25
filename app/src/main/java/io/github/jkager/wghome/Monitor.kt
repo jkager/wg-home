@@ -87,9 +87,19 @@ class Monitor : Service() {
         registerReceiver(locationChanged, IntentFilter(LocationManager.MODE_CHANGED_ACTION), RECEIVER_NOT_EXPORTED)
     }
 
+    // Android checks foreground eligibility again at promotion, even after a successful start.
+    private fun promote(message: String): Boolean = try {
+        startForeground(1, notification(message))
+        true
+    } catch (_: ForegroundServiceStartNotAllowedException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(1, notification(getString(R.string.checking)))
-        if (!settings().enabled) {
+        // Sticky restarts bypass resumeMonitoring() after a permission change.
+        if (!settings().enabled || !canMonitor() || !promote(getString(R.string.checking))) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -143,7 +153,7 @@ class Monitor : Service() {
             getString(R.string.no_control)
         }
         prefs.edit().putString(STATUS, text).apply()
-        startForeground(1, notification(text))
+        if (!promote(text)) stopSelf()
     }
 
     override fun onDestroy() {
