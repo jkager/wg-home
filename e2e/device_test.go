@@ -112,7 +112,9 @@ func startEmulator(t *testing.T, visible bool) *androidDevice {
 	}
 	// The launcher can appear while system apps are still handling boot broadcasts.
 	started := time.Now()
-	d.must("shell", "am", "wait-for-broadcast-idle")
+	if _, err := d.adbWithTimeout(2*time.Minute, "shell", "am", "wait-for-broadcast-idle"); err != nil {
+		t.Fatalf("waiting for boot broadcasts after %s: %v", time.Since(started).Round(time.Second), err)
+	}
 	d.t.Logf("Boot broadcasts drained in %s", time.Since(started).Round(time.Millisecond))
 	d.find(homeScreen)
 	return d
@@ -133,7 +135,11 @@ func (d *androidDevice) wait(label string, limit time.Duration, ready func() boo
 }
 
 func (d *androidDevice) adb(args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(d.t.Context(), 30*time.Second)
+	return d.adbWithTimeout(30*time.Second, args...)
+}
+
+func (d *androidDevice) adbWithTimeout(limit time.Duration, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(d.t.Context(), limit)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "adb", append([]string{"-s", d.serial}, args...)...).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
