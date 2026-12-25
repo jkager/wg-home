@@ -41,18 +41,18 @@ func TestHistory(t *testing.T) {
 		dump, err := app.adb("exec-out", "uiautomator", "dump", "/dev/tty")
 		return err == nil && strings.Contains(dump, "Home Wi-Fi list changed") && strings.Contains(dump, ip[1])
 	})
+	app.tap("More actions")
+	app.tap("Export diagnostics")
+	app.expectIPDisclosure("export dialog")
+	app.must("shell", "input", "keyevent", "KEYCODE_BACK")
 	app.tap("Log settings")
+	app.expectIPDisclosure("log settings")
 	app.tap("keep")
 	app.tap("Keep forever")
 	app.tap("button1")
 	app.tap("Log settings")
 	app.find("Keep until cleared")
-	app.tap("keep")
-	app.tap("Keep forever")
-	app.tap("minutes")
-	app.must("shell", "input", "text", "1")
-	app.must("shell", "input", "keyevent", "KEYCODE_BACK")
-	app.tap("button1")
+	app.shortenFromForever()
 	app.tap("Log settings")
 	app.find("Keep for 0d 0h 1m")
 	app.tap("button1")
@@ -60,6 +60,47 @@ func TestHistory(t *testing.T) {
 	time.Sleep(time.Minute)
 	app.tap("Activity log")
 	app.find("No activity yet")
+	app.checkDeletionFailures()
+}
+
+func (app homeApp) expectIPDisclosure(dialog string) {
+	app.wait("IP disclosure in "+dialog, 10*time.Second, func() bool {
+		dump, err := app.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+		return err == nil && strings.Contains(dump, "IP addresses")
+	})
+}
+
+func (app homeApp) shortenFromForever() {
+	app.tap("keep")
+	app.tap("Keep forever")
+	app.tap("minutes")
+	app.must("shell", "input", "text", "1")
+	app.must("shell", "input", "keyevent", "KEYCODE_BACK")
+	app.tap("button1")
+}
+
+func (app homeApp) checkDeletionFailures() {
+	// Keep the app's settings writable but make reopening the database fail.
+	app.tap("Log settings")
+	app.tap("keep")
+	app.tap("Keep forever")
+	app.tap("button1")
+	const pkg = "io.github.jkager.wghome"
+	app.must("shell", "am", "force-stop", pkg)
+	app.must("shell", "run-as", pkg, "chmod", "000", "databases")
+	defer app.must("shell", "run-as", pkg, "chmod", "700", "databases")
+	app.launchSetup()
+	app.tap("back")
+	app.tap("Activity log")
+	app.find("Cannot access the activity log")
+	app.tap("More actions")
+	app.tap("Clear log")
+	app.tap("button1")
+	app.find("Could not clear the activity log. Try again.")
+	app.tap("button1")
+	app.tap("Log settings")
+	app.shortenFromForever()
+	app.find("Could not remove expired entries. WG Home will retry when you open the log.")
 }
 
 func (app homeApp) expectTheme(mode string) {
