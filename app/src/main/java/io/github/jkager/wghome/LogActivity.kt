@@ -76,8 +76,16 @@ class LogActivity : Activity() {
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.clear) { _, _ ->
                 offset = 0
-                LogBook.update(this, clear = true)
+                LogBook.update(this, clear = true) { cleanupFailed(R.string.clear_error) }
             }.show()
+    }
+
+    private fun cleanupFailed(message: Int) {
+        if (isFinishing || isDestroyed) {
+            Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun exportDialog() {
@@ -140,7 +148,9 @@ class LogActivity : Activity() {
             } else {
                 portable.edit().putLong(RETENTION, value).apply()
                 offset = 0
-                LogBook.update(this)
+                LogBook.update(this) {
+                    if (value > 0) cleanupFailed(R.string.retention_error)
+                }
                 dialog.dismiss()
             }
         }

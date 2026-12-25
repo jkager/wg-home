@@ -37,7 +37,7 @@ object LogBook {
     var changed: (() -> Unit)? = null
 
     fun update(context: Context, event: String? = null, details: String? = null, clear: Boolean = false,
-               finished: (() -> Unit)? = null) {
+               finished: (() -> Unit)? = null, onFailure: (() -> Unit)? = null) {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val keep = app.retention
@@ -46,10 +46,11 @@ object LogBook {
             try {
                 val db = database(app)
                 if (clear) db.delete("events", null, null)
-                if (message != null) db.execSQL("INSERT INTO events(at_ms,message) VALUES(?,?)", arrayOf(now, message))
+                if (message != null) db.execSQL("INSERT INTO events(at_ms,message) VALUES(?,?)", arrayOf<Any>(now, message))
                 prune(app, db, keep)
             } catch (_: SQLiteException) {
-                // Storage failures must not interrupt tunnel switching.
+                // Report manual cleanup failures without interrupting tunnel switching.
+                if (onFailure != null) main.post { onFailure() }
             } finally {
                 main.post { changed?.invoke() }
                 finished?.invoke()
