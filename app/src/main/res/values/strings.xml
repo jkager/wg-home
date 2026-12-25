@@ -21,11 +21,13 @@
     <string name="retry">Retry now</string>
     <string name="log_title">Activity log</string>
     <string name="record">Record activity</string>
-    <string name="local_only">Wi-Fi names, access points and tunnel requests stay here unless you export them. WireGuard does not confirm requests.</string>
+    <string name="local_only">Wi-Fi names, access point addresses, IP addresses and tunnel requests stay here unless you export them. WireGuard does not confirm requests.</string>
     <string name="log_empty">No activity yet</string>
     <string name="log_error">Cannot access the activity log</string>
     <string name="clear_log">Clear log</string>
     <string name="clear_question">Permanently delete all entries?</string>
+    <string name="clear_error">Could not clear the activity log. Try again.</string>
+    <string name="retention_error">Could not remove expired entries. WG Home will retry when you open the log.</string>
     <string name="clear">Clear</string>
     <string name="keep">Keep for %1$dd %2$dh %3$dm</string>
     <string name="unlimited">Keep forever</string>
@@ -43,7 +45,7 @@
     <string name="export_log">Export diagnostics</string>
     <string name="save_file">Save file</string>
     <string name="copy_text">Copy</string>
-    <string name="export_hint">The latest 100 events include real Wi-Fi names, access point addresses, tunnel names, timestamps and device status. Review before sharing.</string>
+    <string name="export_hint">The latest 100 events include real Wi-Fi names, access point addresses, IP addresses, tunnel names, timestamps and device status. Review before sharing.</string>
     <string name="exported">Diagnostics saved</string>
     <string name="export_error">Could not save diagnostics</string>
     <string name="log_settings">Log settings</string>
