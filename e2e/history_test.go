@@ -85,6 +85,12 @@ func (app homeApp) checkDeletionFailures() {
 	app.tap("keep")
 	app.tap("Keep forever")
 	app.tap("button1")
+	// Leave the activity so pending preference writes finish before process death.
+	app.tap("Log settings")
+	app.find("Keep until cleared")
+	app.tap("button1")
+	app.tap("back")
+	app.find("Activity log")
 	const pkg = "io.github.jkager.wghome"
 	app.must("shell", "am", "force-stop", pkg)
 	app.must("shell", "run-as", pkg, "chmod", "000", "databases")
