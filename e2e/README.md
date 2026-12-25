@@ -90,8 +90,11 @@ to check hosted results for a particular commit.
 
 Android reported an unresponsive app during first boot on a hosted
 runner. A successful retry had selected Wait before import, without
-establishing which app was affected. Require a visible launcher workspace
-before installing WireGuard. Only during this startup check may the test
+establishing which app was affected. A later run recorded a stall in
+`com.android.phone` before the WireGuard import. After boot, wait for
+Android’s broadcast queues to drain (`am wait-for-broadcast-idle`, bounded
+by the 30-second ADB timeout), then require a visible launcher workspace
+before installing either app. Only during this startup check may the test
 select Wait within a two-minute deadline. A later unresponsive-app
 prompt fails the UI step.
 
