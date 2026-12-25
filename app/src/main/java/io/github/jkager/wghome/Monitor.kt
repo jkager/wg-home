@@ -50,7 +50,8 @@ class BootReceiver : BroadcastReceiver() {
 
 // "enabled" is the user's choice. An unavailable permission or a background
 // start restriction must never overwrite it during an upgrade or reboot.
-fun Context.canMonitor() = granted(permission.ACCESS_FINE_LOCATION) && granted(CONTROL) && locationOn()
+private fun Context.monitorPermissions() = granted(permission.ACCESS_FINE_LOCATION) && granted(CONTROL)
+fun Context.canMonitor() = monitorPermissions() && locationOn()
 
 fun Context.resumeMonitoring(): Boolean {
     if (!settings().enabled || !canMonitor()) return false
@@ -98,8 +99,9 @@ class Monitor : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Sticky restarts bypass resumeMonitoring() after a permission change.
-        if (!settings().enabled || !canMonitor() || !promote(getString(R.string.checking))) {
+        // Explicit starts owe Android a foreground promotion even if setup just changed.
+        // A sticky restart can keep watching for Location to return with permissions intact.
+        if (!promote(getString(R.string.checking)) || !settings().enabled || !monitorPermissions()) {
             stopSelf()
             return START_NOT_STICKY
         }

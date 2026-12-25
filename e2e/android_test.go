@@ -100,6 +100,12 @@ func TestWireGuardConnectivity(t *testing.T) {
 	app.tap("button1")
 	app.find("AndroidWifi")
 	phone.expectService(service, true)
+	// The rendered checklist can go stale before the tap.
+	phone.must("shell", "cmd", "location", "set-location-enabled", "false")
+	app.tap("Enable automation")
+	app.find("Needs attention")
+	phone.must("shell", "cmd", "location", "set-location-enabled", "true")
+	app.tap("back")
 	app.tap("Enable automation")
 	app.find("Disable automation")
 	phone.expectService(service, false)
@@ -169,10 +175,16 @@ func (app homeApp) checkLocationRevocation() {
 	const fine = "android.permission.ACCESS_FINE_LOCATION"
 	const coarse = "android.permission.ACCESS_COARSE_LOCATION"
 	app.must("shell", "input", "keyevent", "KEYCODE_HOME")
+	starts := func() int {
+		events := app.must("logcat", "-b", "events", "-d", "-s", "am_proc_start:I")
+		return strings.Count(events, pkg+",started")
+	}
+	before := starts()
 	app.must("shell", "pm", "revoke", pkg, fine)
 	app.must("shell", "pm", "revoke", pkg, coarse)
-	// Give Android time to attempt the sticky restart before we reopen the app.
-	time.Sleep(15 * time.Second)
+	// Verify Android actually attempted a sticky restart before checking its outcome.
+	app.wait("monitor process restart", 45*time.Second, func() bool { return starts() > before })
+	time.Sleep(5 * time.Second)
 	if strings.Contains(app.must("logcat", "-b", "events", "-d", "-s", "am_crash:I"), pkg) {
 		app.t.Fatal("WG Home crashed after location access was revoked")
 	}
