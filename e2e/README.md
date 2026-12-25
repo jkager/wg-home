@@ -95,6 +95,11 @@ before installing WireGuard. Only during this startup check may the test
 select Wait within a two-minute deadline. A later unresponsive-app
 prompt fails the UI step.
 
+When Android shows this dialog, the test reports the latest `am_anr`
+event with its process name, PID and UTC timestamp when available.
+Check the time against the failing step because the event may predate
+the dialog. The test omits free-form reasons and raw logcat output.
+
 ## 2026-12-24 · WG Home integration
 
 The launcher builds the debug app locally. In CI, `--prebuilt` uses the
