@@ -1,13 +1,37 @@
-# WG Home
+# WG Home · Automatic WireGuard switching on Android
 
-WG Home asks WireGuard to turn one tunnel **off on your home Wi-Fi** and
-**on everywhere else**, including on mobile data.
+WG Home asks WireGuard to **disconnect when you join your home Wi-Fi**
+and **connect automatically when you leave**. That way you can reach your
+home services directly at home and through the VPN on mobile data or other
+Wi-Fi networks.
 
-Requires Android 13 or newer and the official [WireGuard app](https://www.wireguard.com/install/).
-Tested with Android 17 and WireGuard 1.0.20260315.
+Choose one tunnel and save one or more home Wi-Fi names (SSIDs).
+The official [WireGuard app](https://www.wireguard.com/install/) manages
+the tunnel and keeps your keys. WG Home has no internet permission.
+
+Requires Android 13 or newer and the official WireGuard app.
+Tested on Android 17 with WireGuard 1.0.20260315.
 
 [Download the signed APK](https://github.com/jkager/wg-home/releases/latest).
 Install updates over the existing app to keep your settings.
+
+**Anyone can copy a Wi-Fi name.** WG Home can't verify that you're at
+home or prevent traffic leaks. Only save networks where you can reach
+home services directly. See [Security and permissions](SECURITY.md).
+
+## Make it your own
+
+I built WG Home for my own home network and plan to keep it focused on
+that setup. You're welcome to use it as it is, fork it, or give this
+repository to your coding agent and ask it to build your own version.
+
+For example, you could ask your agent to pause automatic switching for
+an hour and then check the current network before resuming.
+
+Start with the [switching rule](app/src/main/java/io/github/jkager/wghome/Policy.kt)
+and its [tests](app/src/test/java/io/github/jkager/wghome/PolicyTest.kt).
+You can [test your changes](#build-and-test) with the official WireGuard
+app and a temporary tunnel on an Android emulator.
 
 ## Setup
 
@@ -37,10 +61,6 @@ Notifications are optional.
   manually, adding an unrelated Wi-Fi name won’t turn it back on.
 - Turning off automation leaves the tunnel as it is. Changing the tunnel
   name pauses automation.
-
-**Anyone can copy a Wi-Fi name.** Save only networks where you can reach
-home services directly. WG Home can’t verify the network or prevent traffic
-leaks. See [Security and permissions](SECURITY.md).
 
 ## Troubleshooting
 
